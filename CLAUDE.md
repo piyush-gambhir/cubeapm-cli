@@ -260,8 +260,8 @@ cubeapm logs streams --query 'service:api-gateway' --last 1h -o json
 ### Manage log deletion
 
 ```bash
-# Start a deletion task (uses admin port 3199)
-cubeapm logs delete run '_time:<24h AND service:test'
+# Start a deletion task (uses admin port 3199); _time:>24h means older than 24 hours
+cubeapm logs delete run '_time:>24h AND service:="test"'
 
 # List active deletion tasks
 cubeapm logs delete list -o json
@@ -327,7 +327,7 @@ LogsQL is the query language for logs (VictoriaLogs-compatible):
 | Pattern | Description |
 |---------|-------------|
 | `error` | Keyword search in log message |
-| `service:api-gateway` | Field filter (exact match) |
+| `service:api-gateway` | Field word filter: matches values containing the word (`service:api` also matches `api-gateway`); use `service:="api"` for an exact match |
 | `error AND service:api` | AND combination |
 | `error OR warning` | OR combination |
 | `NOT health_check` | Negation |
@@ -356,7 +356,7 @@ PromQL is the query language for metrics (Prometheus-compatible):
 - Always use `-o json` when you need to parse output programmatically.
 - The typical trace investigation flow is: `services` -> `operations` -> `search` -> `get`.
 - Use `--last` for relative time ranges (most common). It is simpler than `--from`/`--to`.
-- Duration filter values use Go-style notation: `500ms`, `1s`, `100us`, `5m`.
+- Duration filter values use Go-style notation: `500ms`, `1s`, `100us`, `5m`. On CubeAPM's native search API the CLI applies the duration filters to the root span of the returned traces: `--min-duration` alone with server spans (the default) fetches the slowest traces first; otherwise matches beyond `--limit` (max 100) are missed. Trace durations from the native API are nanoseconds; the CLI converts them to microseconds like Jaeger.
 - Trace IDs are 32-character hex strings. Get them from `traces search` output.
 - The `traces get` command shows a visual waterfall view in table mode, but `-o json` gives full span data.
 - For metrics, use `query` for current values and `query-range` for time series data.

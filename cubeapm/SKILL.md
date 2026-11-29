@@ -64,7 +64,7 @@ Override via flags (`--query-port`, `--ingest-port`, `--admin-port`), env vars, 
 5. **Multi-port awareness:** Query port (3140) for reads, ingest port (3130) for writes, admin port (3199) for deletion. Usually only the query port matters.
 6. **Trace investigation follows a standard flow:** `services` -> `search` -> `get` (waterfall). `operations` and `dependencies` are not exposed by all CubeAPM deployments; if they 400 with "unsupported path", use `traces search` and read the OPERATION column instead.
 7. **Environment values are UPPER-CASE** (e.g. `PROD`, `UAT`). `--env` is sent to the server unchanged (no case conversion), so pass the exact value the deployment uses (for example `PROD`, not `production`). The label is `env` on some metrics and `cube.environment` on others. `traces search` requires both `--service` and `--env` on most CubeAPM deployments, and its `--span-kind` defaults to `server` (pass `--span-kind client` etc. to search other spans).
-8. **Duration filter values** use Go-style notation: `500ms`, `1s`, `100us`, `5m`.
+8. **Duration filter values** use Go-style notation: `500ms`, `1s`, `100us`, `5m`. On CubeAPM's native search API the CLI applies the duration filters to the root span of the returned traces: `--min-duration` alone with server spans (the default) fetches the slowest traces first; otherwise matches beyond `--limit` (max 100) are missed.
 9. **Trace IDs** are 32-character hex strings. Get them from `traces search` output.
 10. **Range queries:** if `--step` is omitted, the CLI computes it as the range divided by 250 (minimum `1s`). `logs hits` without `--step` uses the range divided by 60.
 11. **Command aliases exist** for convenience: `traces`/`trace`, `metrics`/`metric`, `logs`/`log`, `services`/`svc`, `operations`/`ops`, `dependencies`/`deps`, `query-range`/`range`, `field-names`/`fields`.
@@ -340,14 +340,15 @@ cubeapm ingest logs --format otlp --file logs.pb
 ### Workflow 13: Delete old logs
 
 ```bash
-# Preview what would be deleted first
-cubeapm logs query '_time:<24h AND service:test' --limit 10
+# Preview what would be deleted first (_time:>24h means older than 24 hours;
+# logs query defaults to the last hour, so widen its window)
+cubeapm logs query '_time:>24h AND service:="test"' --last 365d --limit 10
 
 # Start a deletion task (uses admin port 3199)
-cubeapm logs delete run '_time:<24h AND service:test'
+cubeapm logs delete run '_time:>24h AND service:="test"'
 
-# Delete old debug logs
-cubeapm logs delete run '_time:<7d AND level:debug'
+# Delete debug logs older than 7 days
+cubeapm logs delete run '_time:>7d AND level:debug'
 
 # Delete logs for a staging environment
 cubeapm logs delete run '_stream:{env="staging"}'
@@ -574,7 +575,7 @@ See [references/commands.md](references/commands.md) for the full command refere
 | Pattern | Description |
 |---------|-------------|
 | `error` | Keyword search in log message |
-| `service:api-gateway` | Field filter (exact match) |
+| `service:api-gateway` | Field word filter: matches values containing the word (`service:api` also matches `api-gateway`); use `service:="api"` for an exact match |
 | `error AND service:api` | AND combination |
 | `error OR warning` | OR combination |
 | `NOT health_check` | Negation |

@@ -257,8 +257,8 @@ Flags:
 - `--env <env>`, filter by environment (UPPER-CASE values: `PROD`, `UAT`, etc.)
 - `--query <op>`, filter by operation name (e.g. `GET /api/users`)
 - `--status <error|ok>`, `error` matches the `error=true` tag; `ok` matches `otel.status_code=OK`
-- `--min-duration <dur>`, only traces slower than this (`500ms`, `1s`, `100us`)
-- `--max-duration <dur>`, only traces faster than this (`5s`, `10s`)
+- `--min-duration <dur>`, only traces whose root span is at least this long (`500ms`, `1s`, `100us`). The native API has no duration filter, so the CLI filters the returned traces and, for server spans, asks for the slowest first
+- `--max-duration <dur>`, only traces whose root span is at most this long (`5s`, `10s`). On the native API this filters only the `--limit` traces returned (max 100)
 - `--tags <key=value>`, span tag filter, repeatable (e.g. `--tags http.method=POST --tags http.status_code=500`)
 - `--span-kind <kind>`, `client`, `server`, `producer`, `consumer`, `internal`. **Default `server`** (some CubeAPM deployments require a non-empty value).
 - `--index <name>`, CubeAPM trace index to query (default `cube:latency`; also `cube:error`)
@@ -282,7 +282,7 @@ cubeapm traces get <trace-id> [flags]
 
 Retrieve one trace by its (hex) trace ID. In table mode renders a span waterfall tree (service / operation / duration / status, with parent-child indentation). In JSON/YAML returns the full Jaeger-format trace (all spans, tags, logs, processes).
 
-Flags: `--from` / `--to` / `--last`, optional, narrows the lookup window.
+Flags: `--from` / `--to` / `--last` set the lookup window. The window is always sent and defaults to the last 1 hour, so pass `--last 24h` (or `--from`/`--to`) for older traces.
 
 ```bash
 cubeapm traces get abc123def456789
@@ -612,10 +612,10 @@ Manage asynchronous log-deletion tasks via the admin API (port 3199). `run` and 
 cubeapm logs delete run <filter>
 ```
 
-Start a deletion task with a LogsQL filter. Deletion is **irreversible**, preview with `cubeapm logs query <same filter>` first. Returns a task ID.
+Start a deletion task with a LogsQL filter. Deletion is **irreversible**, preview with `cubeapm logs query <same filter> --last 365d` first (the task has no time window, but `logs query` defaults to the last hour). `_time:>24h` matches logs older than 24 hours; `_time:<24h` matches the last 24 hours. Returns a task ID.
 
 ```bash
-cubeapm logs delete run '_time:<24h AND service:test'
+cubeapm logs delete run '_time:>24h AND service:="test"'
 cubeapm logs delete run '_stream:{env="staging"}'
 ```
 
@@ -625,7 +625,7 @@ cubeapm logs delete run '_stream:{env="staging"}'
 cubeapm logs delete list
 ```
 
-List active deletion tasks. Alias: `ls`. Columns: `TASK_ID`, `FILTER`, `STATUS`, `PROGRESS`.
+List active deletion tasks. Alias: `ls`. Columns: `TASK_ID`, `FILTER`, `START_TIME`.
 
 ```bash
 cubeapm logs delete list -o json

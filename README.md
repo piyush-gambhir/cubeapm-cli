@@ -227,8 +227,8 @@ cubeapm traces search [flags]
 | `--env` | string | | Filter by environment; sent unchanged (case-sensitive), CubeAPM values are usually upper-case (`PROD`, `UAT`) |
 | `--query` | string | | Filter by operation name |
 | `--status` | string | | Filter by span status: `error`, `ok` |
-| `--min-duration` | string | | Minimum trace duration (e.g., `500ms`, `1s`) |
-| `--max-duration` | string | | Maximum trace duration (e.g., `5s`, `10s`) |
+| `--min-duration` | string | | Only traces at least this long (e.g., `500ms`, `1s`). On the native API the CLI checks the root span and, for server spans, fetches the slowest traces first |
+| `--max-duration` | string | | Only traces at most this long (e.g., `5s`, `10s`). On the native API the CLI checks the root span of the `--limit` traces returned |
 | `--tags` | string[] | | Filter by span tag key=value (repeatable) |
 | `--span-kind` | string | `server` | Filter by span kind: `client`, `server`, `producer`, `consumer`, `internal` |
 | `--index` | string | `cube:latency` | CubeAPM trace index to query (e.g., `cube:latency`, `cube:error`) |
@@ -282,9 +282,11 @@ In table mode (default), renders a visual waterfall/tree view showing parent-chi
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
-| `--from` | string | | Start time (narrows lookup window) |
-| `--to` | string | | End time (narrows lookup window) |
+| `--from` | string | | Start time of the lookup window |
+| `--to` | string | | End time of the lookup window |
 | `--last` | string | | Relative duration from now |
+
+The lookup window is always sent; with no time flags it is the last 1 hour, so pass `--last` or `--from`/`--to` for older traces.
 
 **Examples:**
 
@@ -295,8 +297,8 @@ cubeapm traces get abc123def456789
 # Get a trace as JSON
 cubeapm traces get abc123def456789 -o json
 
-# Narrow time range for faster lookup
-cubeapm traces get abc123def456789 --from 2024-01-15T00:00:00Z --to 2024-01-15T12:00:00Z
+# Look up a trace older than the last hour
+cubeapm traces get abc123def456789 --last 24h
 ```
 
 #### `traces services`
@@ -866,16 +868,16 @@ Start a log deletion task.
 cubeapm logs delete run <filter>
 ```
 
-**WARNING:** Deletion is irreversible. Preview with `cubeapm logs query` first.
+**WARNING:** Deletion is irreversible. Preview with `cubeapm logs query` first, giving it a window that reaches your oldest logs (its default is the last hour; the deletion task has no window). In LogsQL, `_time:>24h` matches logs older than 24 hours and `_time:<24h` matches the last 24 hours.
 
 Uses the admin API port (default: 3199).
 
 **Examples:**
 
 ```bash
-cubeapm logs delete run '_time:<24h AND service:test'
+cubeapm logs delete run '_time:>24h AND service:="test"'
 cubeapm logs delete run '_stream:{env="staging"}'
-cubeapm logs delete run '_time:<7d AND level:debug'
+cubeapm logs delete run '_time:>7d AND level:debug'
 ```
 
 ##### `logs delete list`
