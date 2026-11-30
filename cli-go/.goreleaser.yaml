@@ -1,6 +1,9 @@
 version: 2
 
 project_name: cubeapm-cli
+git:
+  ignore_tags:
+    - "cli-go/*"
 
 builds:
   - binary: cubeapm
