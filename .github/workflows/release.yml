@@ -26,11 +26,11 @@ jobs:
           go-version-file: cli-go/go.mod
           cache-dependency-path: cli-go/go.sum
       - name: Scan vulnerabilities
-        run: cd cli-go && go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
+        run: cd cli-go && go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
       - name: Install Syft
         uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
-          syft-version: v1.55.0
+          syft-version: v1.57.2
       - name: Run GoReleaser
         uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
