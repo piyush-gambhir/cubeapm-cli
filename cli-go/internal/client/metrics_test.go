@@ -17,11 +17,11 @@ func TestInstantQuery(t *testing.T) {
 		gotMethod = r.Method
 		r.ParseForm()
 		gotQuery = r.FormValue("query")
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
 			"status": "success",
-			"data": map[string]interface{}{
+			"data": map[string]any{
 				"resultType": "vector",
-				"result":     []interface{}{},
+				"result":     []any{},
 			},
 		})
 	}))
@@ -49,14 +49,14 @@ func TestInstantQuery(t *testing.T) {
 
 func TestInstantQuery_ResponseParsing(t *testing.T) {
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		resp := map[string]interface{}{
+		resp := map[string]any{
 			"status": "success",
-			"data": map[string]interface{}{
+			"data": map[string]any{
 				"resultType": "vector",
-				"result": []interface{}{
-					map[string]interface{}{
+				"result": []any{
+					map[string]any{
 						"metric": map[string]string{"__name__": "up", "job": "prometheus"},
-						"value":  []interface{}{1705312800.0, "1"},
+						"value":  []any{1705312800.0, "1"},
 					},
 				},
 			},
@@ -91,11 +91,11 @@ func TestRangeQuery(t *testing.T) {
 		r.ParseForm()
 		gotQuery = r.FormValue("query")
 		gotStep = r.FormValue("step")
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
 			"status": "success",
-			"data": map[string]interface{}{
+			"data": map[string]any{
 				"resultType": "matrix",
-				"result":     []interface{}{},
+				"result":     []any{},
 			},
 		})
 	}))
@@ -129,16 +129,16 @@ func TestRangeQuery(t *testing.T) {
 
 func TestRangeQuery_ResponseParsing(t *testing.T) {
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		resp := map[string]interface{}{
+		resp := map[string]any{
 			"status": "success",
-			"data": map[string]interface{}{
+			"data": map[string]any{
 				"resultType": "matrix",
-				"result": []interface{}{
-					map[string]interface{}{
+				"result": []any{
+					map[string]any{
 						"metric": map[string]string{"__name__": "http_requests_total"},
-						"values": []interface{}{
-							[]interface{}{1705312800.0, "10"},
-							[]interface{}{1705312860.0, "15"},
+						"values": []any{
+							[]any{1705312800.0, "10"},
+							[]any{1705312860.0, "15"},
 						},
 					},
 				},
@@ -170,7 +170,7 @@ func TestGetLabels(t *testing.T) {
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotPath = r.URL.Path
 		gotMethod = r.Method
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
 			"status": "success",
 			"data":   []string{"__name__", "job", "instance"},
 		})
@@ -203,7 +203,7 @@ func TestGetLabelValues(t *testing.T) {
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotPath = r.URL.Path
 		gotMatch = r.URL.Query()["match[]"]
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
 			"status": "success",
 			"data":   []string{"prometheus", "node-exporter", "grafana"},
 		})
@@ -234,7 +234,7 @@ func TestGetSeries(t *testing.T) {
 		gotPath = r.URL.Path
 		gotMethod = r.Method
 		gotMatch = r.URL.Query()["match[]"]
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
 			"status": "success",
 			"data": []map[string]string{
 				{"__name__": "http_requests_total", "job": "api"},
@@ -267,7 +267,7 @@ func TestGetSeries_WithLimit(t *testing.T) {
 	var gotLimit string
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotLimit = r.URL.Query().Get("limit")
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
 			"status": "success",
 			"data":   []map[string]string{},
 		})
@@ -287,7 +287,7 @@ func TestGetSeries_WithLimit(t *testing.T) {
 
 func TestInstantQuery_Error(t *testing.T) {
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
 			"status":    "error",
 			"errorType": "bad_data",
 			"error":     "invalid PromQL expression",
@@ -307,11 +307,11 @@ func TestInstantQuery_Error(t *testing.T) {
 
 func TestRangeQuery_EmptyResult(t *testing.T) {
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
 			"status": "success",
-			"data": map[string]interface{}{
+			"data": map[string]any{
 				"resultType": "matrix",
-				"result":     []interface{}{},
+				"result":     []any{},
 			},
 		})
 	}))

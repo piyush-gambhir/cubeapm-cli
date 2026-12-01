@@ -8,7 +8,7 @@ import (
 
 type YAMLFormatter struct{}
 
-func (f *YAMLFormatter) Format(w io.Writer, data interface{}) error {
+func (f *YAMLFormatter) Format(w io.Writer, data any) error {
 	if td, ok := data.(TableDef); ok {
 		data = tableDefToMaps(td)
 	}

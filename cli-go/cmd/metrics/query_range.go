@@ -127,7 +127,7 @@ func renderRangeResult(result *types.MetricsResult, noColor bool) error {
 				valParts = append(valParts, fmt.Sprintf("%s=%s", ts, v.Value()))
 			}
 		} else {
-			for i := 0; i < maxShow; i++ {
+			for i := range maxShow {
 				v := s.Values[i]
 				ts := time.Unix(int64(v.Timestamp()), 0).Format("15:04:05")
 				valParts = append(valParts, fmt.Sprintf("%s=%s", ts, v.Value()))

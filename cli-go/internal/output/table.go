@@ -10,7 +10,7 @@ type TableFormatter struct {
 	NoColor bool
 }
 
-func (f *TableFormatter) Format(w io.Writer, data interface{}) error {
+func (f *TableFormatter) Format(w io.Writer, data any) error {
 	td, ok := data.(TableDef)
 	if !ok {
 		jf := &JSONFormatter{}

@@ -83,8 +83,8 @@ func TestGetHits(t *testing.T) {
 		gotMethod = r.Method
 		gotQuery = r.URL.Query().Get("query")
 		gotStep = r.URL.Query().Get("step")
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"hits": []map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
+			"hits": []map[string]any{
 				{
 					"timestamps": []string{"2024-01-15T10:00:00Z", "2024-01-15T11:00:00Z"},
 					"values":     []int64{100, 150},
@@ -269,7 +269,7 @@ func TestQueryLogs_EmptyResult(t *testing.T) {
 
 func TestQueryLogs_StreamingResponse(t *testing.T) {
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		for i := 0; i < 5; i++ {
+		for i := range 5 {
 			fmt.Fprintf(w, `{"_msg":"log entry %d","_time":"2024-01-15T10:%02d:00Z","_stream":"{host=\"web-1\"}","level":"info"}`, i, i)
 			fmt.Fprintln(w)
 		}
@@ -296,8 +296,8 @@ func TestQueryLogs_StreamingResponse(t *testing.T) {
 
 func TestGetHits_ResponseFormat(t *testing.T) {
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"hits": []map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
+			"hits": []map[string]any{
 				{
 					"timestamps": []string{"2024-01-15T10:00:00Z", "2024-01-15T11:00:00Z", "2024-01-15T12:00:00Z"},
 					"values":     []int64{100, 150, 200},
