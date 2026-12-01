@@ -28,7 +28,7 @@ func ParseFormat(s string) (Format, error) {
 }
 
 type Formatter interface {
-	Format(w io.Writer, data interface{}) error
+	Format(w io.Writer, data any) error
 }
 
 type TableDef struct {
@@ -47,7 +47,7 @@ func NewFormatter(format Format, noColor bool) Formatter {
 	}
 }
 
-func Print(format Format, noColor bool, data interface{}) error {
+func Print(format Format, noColor bool, data any) error {
 	f := NewFormatter(format, noColor)
 	return f.Format(os.Stdout, data)
 }

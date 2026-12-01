@@ -7,7 +7,7 @@ import (
 
 type JSONFormatter struct{}
 
-func (f *JSONFormatter) Format(w io.Writer, data interface{}) error {
+func (f *JSONFormatter) Format(w io.Writer, data any) error {
 	if td, ok := data.(TableDef); ok {
 		data = tableDefToMaps(td)
 	}

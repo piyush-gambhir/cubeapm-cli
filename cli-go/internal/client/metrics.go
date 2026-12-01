@@ -40,10 +40,7 @@ func (c *Client) QueryRange(query string, from, to time.Time, step string) (*typ
 		params.Set("step", step)
 	} else {
 		duration := to.Sub(from)
-		stepDur := duration / 250
-		if stepDur < time.Second {
-			stepDur = time.Second
-		}
+		stepDur := max(duration/250, time.Second)
 		params.Set("step", fmt.Sprintf("%ds", int(stepDur.Seconds())))
 	}
 

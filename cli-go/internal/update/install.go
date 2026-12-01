@@ -196,7 +196,7 @@ func verifyChecksum(filePath, checksumsPath, archiveName string) error {
 		return fmt.Errorf("reading checksums file: %w", err)
 	}
 	var expected string
-	for _, line := range strings.Split(string(data), "\n") {
+	for line := range strings.SplitSeq(string(data), "\n") {
 		fields := strings.Fields(line)
 		if len(fields) == 2 && fields[1] == archiveName {
 			expected = strings.ToLower(fields[0])
@@ -304,7 +304,7 @@ func archiveEntryName(name string) (string, error) {
 	if slashed == "" || strings.HasPrefix(slashed, "/") || (len(slashed) >= 2 && slashed[1] == ':') {
 		return "", fmt.Errorf("unsafe path %q in archive", name)
 	}
-	for _, part := range strings.Split(slashed, "/") {
+	for part := range strings.SplitSeq(slashed, "/") {
 		if part == ".." {
 			return "", fmt.Errorf("unsafe path %q in archive", name)
 		}

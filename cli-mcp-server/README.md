@@ -6,7 +6,7 @@ Exposes the `cubeapm` CLI to any [MCP](https://modelcontextprotocol.io)-compatib
 
 ## Requirements
 
-- Node.js 26.13.1
+- Node.js 26.14.0
 - `cubeapm` CLI installed and on your `PATH` (see [root README](../README.md#installation)), authenticated via `cubeapm login`
 
 ## Install

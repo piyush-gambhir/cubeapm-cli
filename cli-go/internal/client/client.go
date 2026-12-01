@@ -258,7 +258,7 @@ func (c *Client) postRaw(baseURL, path, contentType string, body io.Reader) (*ht
 	return c.doRequest(req)
 }
 
-func (c *Client) getJSON(baseURL, path string, params url.Values, target interface{}) error {
+func (c *Client) getJSON(baseURL, path string, params url.Values, target any) error {
 	resp, err := c.get(baseURL, path, params)
 	if err != nil {
 		return err
@@ -272,7 +272,7 @@ func (c *Client) getJSON(baseURL, path string, params url.Values, target interfa
 	return json.NewDecoder(resp.Body).Decode(target)
 }
 
-func (c *Client) postJSON(baseURL, path string, params url.Values, target interface{}) error {
+func (c *Client) postJSON(baseURL, path string, params url.Values, target any) error {
 	resp, err := c.post(baseURL, path, params)
 	if err != nil {
 		return err

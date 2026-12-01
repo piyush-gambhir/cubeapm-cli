@@ -11,11 +11,8 @@ func TestUpdatePreservesConcurrentMutations(t *testing.T) {
 	const workers = 24
 	errs := make(chan error, workers)
 	var wg sync.WaitGroup
-	for i := 0; i < workers; i++ {
-		i := i
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+	for i := range workers {
+		wg.Go(func() {
 			err := Update(func(cfg *Config) error {
 				if cfg.Profiles == nil {
 					cfg.Profiles = make(map[string]Profile)
@@ -24,7 +21,7 @@ func TestUpdatePreservesConcurrentMutations(t *testing.T) {
 				return nil
 			})
 			errs <- err
-		}()
+		})
 	}
 	wg.Wait()
 	close(errs)

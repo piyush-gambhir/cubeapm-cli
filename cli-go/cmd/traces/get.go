@@ -234,10 +234,7 @@ func renderWaterfall(w io.Writer, trace *types.Trace, noColor bool) error {
 
 	for _, r := range rows {
 		svc := r.prefix + r.service
-		padding := maxService - displayWidth(svc)
-		if padding < 0 {
-			padding = 0
-		}
+		padding := max(maxService-displayWidth(svc), 0)
 		paddedSvc := svc + strings.Repeat(" ", padding)
 
 		statusStr := r.status
