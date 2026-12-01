@@ -27,9 +27,9 @@ type SpanRef struct {
 }
 
 type KeyValue struct {
-	Key   string      `json:"key"`
-	Type  string      `json:"type"`
-	Value interface{} `json:"value"`
+	Key   string `json:"key"`
+	Type  string `json:"type"`
+	Value any    `json:"value"`
 }
 
 type SpanLog struct {

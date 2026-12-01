@@ -27,10 +27,10 @@ func TestGetServices(t *testing.T) {
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotPath = r.URL.Path
 		gotMethod = r.Method
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
 			"data":   []string{"api-gateway", "payments", "auth"},
 			"total":  3,
-			"errors": []interface{}{},
+			"errors": []any{},
 		})
 	}))
 	defer ts.Close()
@@ -62,12 +62,12 @@ func TestGetOperations(t *testing.T) {
 		gotPath = r.URL.Path
 		gotMethod = r.Method
 		gotSpanKind = r.URL.Query().Get("spanKind")
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
 			"data": []map[string]string{
 				{"name": "GET /api/users", "spanKind": "server"},
 				{"name": "POST /api/orders", "spanKind": "server"},
 			},
-			"errors": []interface{}{},
+			"errors": []any{},
 		})
 	}))
 	defer ts.Close()
@@ -98,9 +98,9 @@ func TestSearchTraces_Minimal(t *testing.T) {
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotPath = r.URL.Path
 		gotService = r.URL.Query().Get("service")
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"data":   []interface{}{},
-			"errors": []interface{}{},
+		json.NewEncoder(w).Encode(map[string]any{
+			"data":   []any{},
+			"errors": []any{},
 		})
 	}))
 	defer ts.Close()
@@ -126,9 +126,9 @@ func TestSearchTraces_AllParams(t *testing.T) {
 	var gotQuery url.Values
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotQuery = r.URL.Query()
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"data":   []interface{}{},
-			"errors": []interface{}{},
+		json.NewEncoder(w).Encode(map[string]any{
+			"data":   []any{},
+			"errors": []any{},
 		})
 	}))
 	defer ts.Close()
@@ -176,9 +176,9 @@ func TestSearchTraces_WithTags(t *testing.T) {
 	var gotTags string
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotTags = r.URL.Query().Get("tags")
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"data":   []interface{}{},
-			"errors": []interface{}{},
+		json.NewEncoder(w).Encode(map[string]any{
+			"data":   []any{},
+			"errors": []any{},
 		})
 	}))
 	defer ts.Close()
@@ -208,9 +208,9 @@ func TestSearchTraces_WithDuration(t *testing.T) {
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotMinDur = r.URL.Query().Get("minDuration")
 		gotMaxDur = r.URL.Query().Get("maxDuration")
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"data":   []interface{}{},
-			"errors": []interface{}{},
+		json.NewEncoder(w).Encode(map[string]any{
+			"data":   []any{},
+			"errors": []any{},
 		})
 	}))
 	defer ts.Close()
@@ -233,11 +233,11 @@ func TestGetTrace(t *testing.T) {
 	var gotPath string
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotPath = r.URL.Path
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"data": []map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
+			"data": []map[string]any{
 				{
 					"traceID": "abc123def456",
-					"spans": []map[string]interface{}{
+					"spans": []map[string]any{
 						{
 							"traceID":       "abc123def456",
 							"spanID":        "span001",
@@ -247,14 +247,14 @@ func TestGetTrace(t *testing.T) {
 							"processID":     "p1",
 						},
 					},
-					"processes": map[string]interface{}{
-						"p1": map[string]interface{}{
+					"processes": map[string]any{
+						"p1": map[string]any{
 							"serviceName": "api-gateway",
 						},
 					},
 				},
 			},
-			"errors": []interface{}{},
+			"errors": []any{},
 		})
 	}))
 	defer ts.Close()
@@ -283,12 +283,12 @@ func TestGetDependencies(t *testing.T) {
 		gotPath = r.URL.Path
 		gotEndTs = r.URL.Query().Get("endTs")
 		gotLookback = r.URL.Query().Get("lookback")
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"data": []map[string]interface{}{
+		json.NewEncoder(w).Encode(map[string]any{
+			"data": []map[string]any{
 				{"parent": "api-gateway", "child": "payments", "callCount": 100},
 				{"parent": "api-gateway", "child": "auth", "callCount": 50},
 			},
-			"errors": []interface{}{},
+			"errors": []any{},
 		})
 	}))
 	defer ts.Close()
@@ -338,10 +338,10 @@ func TestGetTrace_NotFound(t *testing.T) {
 
 func TestSearchTraces_EmptyResult(t *testing.T) {
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"data":   []interface{}{},
+		json.NewEncoder(w).Encode(map[string]any{
+			"data":   []any{},
 			"total":  0,
-			"errors": []interface{}{},
+			"errors": []any{},
 		})
 	}))
 	defer ts.Close()
@@ -448,7 +448,7 @@ func TestGetServicesByEnv(t *testing.T) {
 		if strings.Contains(r.URL.Path, "/label/service.name/") {
 			data = []string{"B", "C"}
 		}
-		json.NewEncoder(w).Encode(map[string]interface{}{"status": "success", "data": data})
+		json.NewEncoder(w).Encode(map[string]any{"status": "success", "data": data})
 	}))
 	defer ts.Close()
 
@@ -490,7 +490,7 @@ func TestConvertCubeTagsPreservesZeroValues(t *testing.T) {
 		t.Fatalf("got %d tags, want 4", len(got))
 	}
 	wantTypes := []string{"int64", "bool", "float64", "string"}
-	wantValues := []interface{}{int64(0), false, float64(0), ""}
+	wantValues := []any{int64(0), false, float64(0), ""}
 	for i := range got {
 		if got[i].Type != wantTypes[i] || got[i].Value != wantValues[i] {
 			t.Errorf("tag %d = (%s, %#v), want (%s, %#v)", i, got[i].Type, got[i].Value, wantTypes[i], wantValues[i])

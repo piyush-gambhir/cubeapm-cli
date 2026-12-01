@@ -3,6 +3,7 @@ package client
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/url"
 	"strconv"
 	"time"
@@ -45,7 +46,7 @@ func (c *Client) QueryLogsStream(query string, from, to time.Time, limit int, ha
 	}
 
 	return c.streamJSON(resp, func(raw json.RawMessage) error {
-		var fields map[string]interface{}
+		var fields map[string]any
 		if err := json.Unmarshal(raw, &fields); err != nil {
 			return fmt.Errorf("parsing log entry: %w", err)
 		}
@@ -84,10 +85,7 @@ func (c *Client) GetLogHits(query string, from, to time.Time, step string) (*typ
 	if step != "" {
 		params.Set("step", step)
 	} else if !from.IsZero() && !to.IsZero() {
-		stepDur := to.Sub(from) / 60
-		if stepDur < time.Second {
-			stepDur = time.Second
-		}
+		stepDur := max(to.Sub(from)/60, time.Second)
 		params.Set("step", fmt.Sprintf("%ds", int(stepDur.Seconds())))
 	}
 
@@ -136,8 +134,8 @@ func (c *Client) GetLogStats(query string, from, to time.Time) (*types.StatsResu
 			ResultType string `json:"resultType"`
 			Result     []struct {
 				Metric map[string]string `json:"metric"`
-				Value  []interface{}     `json:"value"`
-				Values [][]interface{}   `json:"values"`
+				Value  []any             `json:"value"`
+				Values [][]any           `json:"values"`
 			} `json:"result"`
 		} `json:"data"`
 	}
@@ -151,9 +149,7 @@ func (c *Client) GetLogStats(query string, from, to time.Time) (*types.StatsResu
 	result := &types.StatsResult{}
 	for _, r := range promResp.Data.Result {
 		row := types.StatsResultRow{Fields: make(map[string]string)}
-		for k, v := range r.Metric {
-			row.Fields[k] = v
-		}
+		maps.Copy(row.Fields, r.Metric)
 		if _, taken := row.Fields["value"]; !taken {
 			if len(r.Value) == 2 {
 				row.Fields["value"] = fmt.Sprintf("%v", r.Value[1])

@@ -34,7 +34,7 @@ type Series struct {
 	Values []SamplePair      `json:"values"`
 }
 
-type SamplePair [2]interface{}
+type SamplePair [2]any
 
 func (s SamplePair) Timestamp() float64 {
 	switch v := s[0].(type) {

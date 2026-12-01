@@ -206,7 +206,7 @@ Examples:
 					}
 				}
 				first = false
-				data := make(map[string]interface{})
+				data := make(map[string]any)
 				data["_time"] = entry.Time
 				data["_stream"] = entry.Stream
 				data["_msg"] = entry.Message
