@@ -1,0 +1,7 @@
+diff --git a/web/.node-version b/web/.node-version
+new file mode 100644
+index 0000000000000000000000000000000000000000..63f87c20ef9fd0ace28f8d0a3b74b5ef2e24feff
+--- /dev/null
++++ b/web/.node-version
+@@ -0,0 +1 @@
++26.12.1
