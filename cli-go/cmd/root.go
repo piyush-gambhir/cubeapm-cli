@@ -129,6 +129,17 @@ Claude Code skill: https://github.com/piyush-gambhir/cubeapm-cli/blob/main/cubea
 		if cmdName == "version" || cmdName == "help" {
 			return nil
 		}
+		if cmd.Annotations["no-client"] == "true" {
+			// needs no login and no valid config (report-bug)
+			if err := loadConfigOnly(); err != nil {
+				format, perr := output.ParseFormat(flagOutput)
+				if perr != nil {
+					return perr
+				}
+				cmdutil.OutputFormat = format
+			}
+			return nil
+		}
 		if cmdName == "update" || parentName == "config" || parentName == "profiles" {
 			if err := loadConfigOnly(); err != nil {
 				return err
@@ -337,6 +348,7 @@ func init() {
 	rootCmd.PersistentFlags().BoolVar(&flagNoInput, "no-input", false, "Disable all interactive prompts (for CI/agent use)")
 	rootCmd.PersistentFlags().BoolVarP(&flagQuiet, "quiet", "q", false, "Suppress informational output")
 
+	rootCmd.AddCommand(newReportBugCmd())
 	rootCmd.AddCommand(newCommandsCmd())
 	rootCmd.AddCommand(newVersionCmd())
 	rootCmd.AddCommand(newLoginCmd())
@@ -350,7 +362,9 @@ func init() {
 
 func Execute() error {
 	update.RemoveOldExecutable()
+	defer exitOnPanic()
 	if err := rootCmd.Execute(); err != nil {
+		recordFailure(os.Args[1:], err)
 		output.WriteError(os.Stderr, string(cmdutil.OutputFormat), err, 0)
 		return err
 	}

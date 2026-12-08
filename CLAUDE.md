@@ -4,10 +4,25 @@
 
 - **Binary:** `cubeapm`
 - **Config file:** `~/.config/cubeapm-cli/config.yaml`
-- **Env vars:** `CUBEAPM_SERVER`, `CUBEAPM_EMAIL`, `CUBEAPM_PASSWORD`, `CUBEAPM_QUERY_PORT`, `CUBEAPM_INGEST_PORT`, `CUBEAPM_ADMIN_PORT`, `CUBEAPM_NO_UPDATE_NOTIFIER` (or `NO_UPDATE_NOTIFIER`) turns off the update notice
+- **Env vars:** `CUBEAPM_SERVER`, `CUBEAPM_EMAIL`, `CUBEAPM_PASSWORD`, `CUBEAPM_QUERY_PORT`, `CUBEAPM_INGEST_PORT`, `CUBEAPM_ADMIN_PORT`, `CUBEAPM_READ_ONLY`, `CUBEAPM_NO_INPUT`, `CUBEAPM_QUIET`, `CUBEAPM_NO_UPDATE_NOTIFIER` (or `NO_UPDATE_NOTIFIER`) turns off the update notice, `CUBEAPM_NO_BUG_REPORTS` (or `NO_BUG_REPORTS`) turns off `report-bug`
 - **Update notice:** only in interactive terminals: at most once a day the CLI checks GitHub for a release and prints a notice on stderr. Agents never see it (no check when stderr is not a terminal, `CI` is set, or `--quiet` is on). `cubeapm update --check -o json` reports `current_version`, `latest_version`, `update_available`, `release_url`, `install_method`; `cubeapm update --yes` installs without a prompt
 - **Config priority:** CLI flags > environment variables > profile config. Read-only is the exception: the profile's `read_only`, `CUBEAPM_READ_ONLY=true`, or `--read-only` turns it on, and nothing turns it off (`CUBEAPM_READ_ONLY=false` and `--read-only=false` cannot override a profile's `read_only: true`)
 - **Query language:** PromQL (metrics), LogsQL (logs), Jaeger format (traces)
+- **Docs:** how to use it: `cubeapm/SKILL.md`; all commands: `cubeapm/references/commands.md`; LLM manual: `docs/llms.txt`; auth: `docs/CREDENTIALS.md`; security: `SECURITY.md`
+
+## Bug reports from agents
+
+`cubeapm report-bug` (`cli-go/cmd/report.go`, `cli-go/internal/report`) files scrubbed GitHub issues labeled
+`agent-report` on `piyush-gambhir/cubeapm-cli` (through `gh`, or a prefilled link without it). `Execute`
+records every failed command (masked: command words and flag names only, with its typed values removed from
+the error via `MaskArgsValues` and `Config.Values`) and panic for it in `last-failure.json` in the config
+directory. `NO_BUG_REPORTS` or `CUBEAPM_NO_BUG_REPORTS` turns all of it off (`report.Disabled`; the crash hint
+is hidden too). Reports are public, so scrubbing errs toward removing too much. It needs no login
+(`no-client` annotation, handled in `PersistentPreRunE`) and is not a write, so `--read-only` allows it.
+`internal/report` is dependency-free and copied verbatim from linear-cli, which holds the reference copy;
+change it there first and keep the copies in sync. Its `AllowedHosts` is only `github.com`:
+CubeAPM is self-hosted, so every server host is private. Triage with
+`gh issue list -R piyush-gambhir/cubeapm-cli --label agent-report`.
 
 ## Multi-Port Architecture
 
@@ -376,6 +391,8 @@ PromQL is the query language for metrics (Prometheus-compatible):
 |---------|-------------|
 | `cubeapm login` | Interactively configure a connection profile |
 | `cubeapm version` | Print CLI version |
+| `cubeapm commands resolve -- <args>` | Offline: print the command, effect (`read`/`remote_write`/`local_write`) and flags that the arguments would run, without running them |
+| `cubeapm report-bug` | Report a CLI bug as a scrubbed GitHub issue (-t, -d, --last, --no-last, --dry-run; aliases `bug`, `report`) |
 | `cubeapm update` | Install the latest release on macOS, Linux, or Windows after verifying its SHA-256 checksum (`--check` only reports, `-o json` supported; `--yes` skips the prompt and is required with `--no-input`) |
 
 ### `cubeapm config` -- Manage CLI configuration
