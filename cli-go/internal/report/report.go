@@ -244,6 +244,8 @@ var (
 	reUnicodeWord   = regexp.MustCompile(`[\p{L}\p{M}\p{N}]+`)
 	reHexAddr       = regexp.MustCompile(`^0x[0-9a-f]+$`)
 	reActionName    = regexp.MustCompile(`^\[[a-z_]+(?::[a-z_*]+(?:/[a-z_*]+)*)+\]$`)
+	reNameTail      = regexp.MustCompile(`<name>(?:[ \t]+[A-Z][A-Za-z0-9&'._-]*)+[.,:;!?]?`)
+	reNonSpace      = regexp.MustCompile(`\S+`)
 	rePlaceholder   = regexp.MustCompile(`<[A-Za-z][A-Za-z-]*>`)
 	reFlagName      = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]*$`)
 	reIssueKey      = regexp.MustCompile(`\b[A-Z][A-Z0-9]{1,9}-\d+\b`)
@@ -367,6 +369,20 @@ func Scrub(s string, allowedHosts []string) string {
 			return m
 		}
 		return sub[1] + sub[2] + "<name>" + sub[3][len(name):]
+	})
+	// a name of several capitalized words ("project Zorblax Rollout"): drop the
+	// following capitalized words too, up to the first ordinary one ("Not")
+	s = reNameTail.ReplaceAllStringFunc(s, func(m string) string {
+		tail := m[len("<name>"):]
+		end := 0 // how much of tail is part of the name
+		for _, loc := range reNonSpace.FindAllStringIndex(tail, -1) {
+			word := strings.TrimRight(tail[loc[0]:loc[1]], ".,:;!?")
+			if word == "" || word[0] < 'A' || word[0] > 'Z' || commonWords[strings.ToLower(word)] {
+				break
+			}
+			end = loc[0] + len(word)
+		}
+		return "<name>" + tail[end:]
 	})
 	s = reUnicodeWord.ReplaceAllStringFunc(s, func(w string) string {
 		for _, r := range w {
