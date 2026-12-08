@@ -144,11 +144,17 @@ var (
 	reLongOpaque    = regexp.MustCompile(`\b[A-Za-z0-9_+=-]{32,}\b`)
 	reNumberish     = regexp.MustCompile(`\+?\d[\d ().-]{6,}\d`)
 	reIssueKey      = regexp.MustCompile(`\b[A-Z][A-Z0-9]{1,9}-\d+\b`)
-	reHost          = regexp.MustCompile(`(?i)\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:com|net|org|io|ai|app|dev|co|in|cloud|tech|xyz|me|us|uk|de|internal|local|lan|corp|svc|cluster)\b`)
-	reHomePath      = regexp.MustCompile(`(?i)(/Users/|/home/|[A-Z]:\\Users\\)[^/\\\s"']+`)
-	reDoubleQuoted  = regexp.MustCompile(`"[^"\n]{1,200}"`)
-	reSingleQuoted  = regexp.MustCompile(`'[^'\n]{1,200}'`)
-	reBacktick      = regexp.MustCompile("`[^`\n]{1,200}`")
+	// reHost matches dotted names ending in a country code (any two letters) or a common generic
+	// TLD. Single-dot names ending in a file extension (root.go, README.md) are kept; see Scrub.
+	reHost = regexp.MustCompile(`(?i)\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2}|com|net|org|info|biz|edu|gov|mil|int|app|dev|cloud|tech|xyz|online|site|store|shop|live|news|page|email|digital|solutions|systems|services|network|agency|group|company|world|global|health|finance|bank|media|studio|design|zone|space|host|website|inc|ltd|llc|pro|today|work|works|run|build|codes|software|tools|team|center|life|club|one|top|art|blog|link|click|ventures|capital|consulting|ninja|rocks|internal|local|localdomain|localhost|lan|corp|home|svc|cluster)\b`)
+	// fileExt are two-letter suffixes that are far more often file extensions or field names than domains.
+	fileExt = map[string]bool{"go": true, "md": true, "sh": true, "py": true, "js": true, "ts": true, "rs": true,
+		"rb": true, "pl": true, "cs": true, "hs": true, "ml": true, "mk": true, "so": true, "db": true, "gz": true, "xz": true,
+		"id": true} // field paths such as issue.id
+	reHomePath     = regexp.MustCompile(`(?i)(/Users/|/home/|[A-Z]:\\Users\\)[^/\\\s"']+`)
+	reDoubleQuoted = regexp.MustCompile(`"[^"\n]{1,200}"`)
+	reSingleQuoted = regexp.MustCompile(`'[^'\n]{1,200}'`)
+	reBacktick     = regexp.MustCompile("`[^`\n]{1,200}`")
 )
 
 // Scrub removes anything that could identify a person, organization, system
@@ -183,6 +189,9 @@ func Scrub(s string, allowedHosts []string) string {
 	s = reHost.ReplaceAllStringFunc(s, func(h string) string {
 		if keep(h) {
 			return h
+		}
+		if parts := strings.Split(strings.ToLower(h), "."); len(parts) == 2 && fileExt[parts[1]] {
+			return h // a file name such as root.go
 		}
 		return "<host>"
 	})
