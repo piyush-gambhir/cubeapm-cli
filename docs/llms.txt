@@ -2,14 +2,14 @@
 
 > Command-line interface for querying distributed traces (Jaeger-compatible), metrics (Prometheus/PromQL), and logs (VictoriaLogs/LogsQL) from a CubeAPM observability server, built to be driven both interactively and programmatically by scripts and coding agents.
 
-`cubeapm` is a single static Go binary that talks to a CubeAPM server's HTTP APIs. It groups its functionality into command groups, `traces`, `metrics`, `logs`, `ingest`, `config`, plus the top-level `login`, `version`, and `update` commands. The `traces`, `metrics`, and `logs` read commands support `table` (default), `json`, and `yaml` output via `-o`/`--output`; JSON is the format intended for scripting and agents. `update --check` also supports `-o json`/`yaml`. `-o` has no effect on `config view` (always YAML), `config get`, `config profiles list`, `version`, `login`, `update` without `--check`, `ingest`, `logs delete run`/`stop`, or `traces dependencies --dot`.
+`cubeapm` is a single static Go binary that talks to a CubeAPM server's HTTP APIs. It groups its functionality into command groups, `traces`, `metrics`, `logs`, `ingest`, `config`, plus the top-level `login`, `version`, `update`, `commands`, and `report-bug` commands. The `traces`, `metrics`, and `logs` read commands support `table` (default), `json`, and `yaml` output via `-o`/`--output`; JSON is the format intended for scripting and agents. `update --check` also supports `-o json`/`yaml`. `-o` has no effect on `config view` (always YAML), `config get`, `config profiles list`, `version`, `login`, `update` without `--check`, `ingest`, `logs delete run`/`stop`, or `traces dependencies --dot`.
 
 This is an **independent, unofficial** tool. It is not affiliated with, endorsed by, or sponsored by CubeAPM or its makers. "CubeAPM" is the name of the third-party product this CLI connects to.
 
 - Binary name: `cubeapm`
 - Supported platforms: macOS (darwin), Linux, and Windows; on `amd64` and `arm64` (Windows ships `amd64` only). Released as `.tar.gz` archives (`.zip` on Windows).
 - Written in Go (module `github.com/piyush-gambhir/cubeapm-cli/cli-go`).
-- The CLI itself stores no telemetry. It sends requests to the CubeAPM server you configure and, only in interactive terminals, checks GitHub for a new release at most once a day (turn that off with `CUBEAPM_NO_UPDATE_NOTIFIER=1`).
+- The CLI itself stores no telemetry. It sends requests to the CubeAPM server you configure and, only in interactive terminals, checks GitHub for a new release at most once a day (turn that off with `CUBEAPM_NO_UPDATE_NOTIFIER=1`). `cubeapm report-bug` contacts GitHub only when you run it.
 
 ## Links
 
@@ -791,6 +791,26 @@ cubeapm update [--check] [--yes|-y]
 ```
 
 Check for and install the latest release on macOS, Linux, or Windows. `--check` only reports (current and latest version, whether an update is available, the release notes URL; `-o json` gives `current_version`, `latest_version`, `update_available`, `release_url`, `install_method`) and exits 0 either way. Without `--check`, it prints `v<current> -> v<latest>`, asks `Update now? [Y/n]` in a terminal (`--yes` skips the question; with `--no-input` or without a terminal it fails unless `--yes` is given), verifies the archive's SHA-256 checksum, replaces the binary (Windows: the old one is renamed to `cubeapm.exe.old`), and prints `Updated cubeapm v<current> -> v<latest>`. An unwritable install directory fails with advice (sudo, or reinstall into a writable directory) and leaves the old binary working. A binary in a Go bin directory is not replaced; it prints `git pull && make install` instead. Fails on a `dev` build. Read-only mode blocks `update` but allows `update --check`.
+
+### report-bug
+
+```
+cubeapm report-bug -t <title> [-d <description>] [--last|--no-last] [--dry-run]
+```
+
+Report a bug in the CLI itself; aliases `bug`, `report`. Needs no login and works under `--read-only`. See "Reporting bugs" below.
+
+## Reporting bugs
+
+`cubeapm report-bug -t "<what broke>" -d "<what you ran, expected, got>"` files a GitHub issue on
+piyush-gambhir/cubeapm-cli (label `agent-report`) through `gh`, or prints a prefilled link without it.
+The last failed command (within 15 minutes; `--last` for older, `--no-last` for none) and its error are
+attached. Everything is scrubbed first: the command keeps only command words and flag names; tokens,
+emails, URLs, hosts, IPs, ids and quoted text are removed. The report includes the CLI version, OS and
+auth method, never the server or account. An open report with the same title gets a comment instead.
+Limit: 5 a day. `--dry-run` shows the report without filing. `-o json` prints `action` (`created`,
+`commented`, `link`), `url` and `title`. Use it for CLI bugs, not for connection, auth, permission,
+invalid PromQL/LogsQL or CubeAPM server (5xx) errors.
 
 ## Output formats
 

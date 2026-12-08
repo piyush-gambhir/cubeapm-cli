@@ -1,0 +1,119 @@
+package report
+
+import (
+	"errors"
+	"net/url"
+	"os"
+	"strings"
+	"testing"
+)
+
+var allowed = []string{"api.linear.app", "linear.app", "github.com"}
+
+func TestScrubRemovesSensitiveData(t *testing.T) {
+	in := `POST https://acme.internal.corp/api?key=abc failed for jane.doe@acme.com from 10.2.3.4:8080
+Authorization: Bearer lin_oauth_8f3a9c2b1d4e5f60718293a4b5c6d7e8
+api_key=lin_api_ZZZZZZZZZZZZZZZZZZZZZZZZZZZZ token: ghp_abcdefghijklmnopqrstuvwxyz123456
+issue ENG-1234 "Customer Acme churn risk" in team 'Payments' id 0b1918be-874a-49dd-85f7-081d8d051f0a
+jwt eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U
+host grafana.spyne.ai and db.prod.svc, file /Users/piyush/code/x.go, sha 0123456789abcdef0123
+secret-ish Zx9Qw8Er7Ty6Ui5Op4As3Df2Gh1Jk0LmNbVcXzAsDf
+phone +1 (415) 555-0123 or 14155550123, waba 102290129340398, account 987654321`
+	out := Scrub(in, allowed)
+	for _, leak := range []string{"acme", "jane", "10.2.3.4", "lin_oauth_", "lin_api_", "ghp_", "ENG-1234", "Customer",
+		"Payments", "0b1918be", "eyJhbGci", "spyne", "db.prod", "/Users/piyush/", "0123456789abcdef", "Zx9Qw8Er7",
+		"415", "14155550123", "102290129340398", "987654321"} {
+		if strings.Contains(out, leak) {
+			t.Errorf("scrubbed text still contains %q:\n%s", leak, out)
+		}
+	}
+	for _, kept := range []string{"failed for", "<email>", "<ip>", "<token>", "<KEY-n>", "<id>", "<url>", "<host>"} {
+		if !strings.Contains(out, kept) {
+			t.Errorf("scrubbed text lacks %q:\n%s", kept, out)
+		}
+	}
+}
+
+func TestScrubKeepsAllowedHostsAndUsefulText(t *testing.T) {
+	in := "linear API error (status 400) from https://api.linear.app/graphql: Argument Validation Error\n" +
+		"panic: runtime error\ngoroutine 1 [running]:\ngithub.com/piyush-gambhir/linear-cli/cli-go/cmd.Execute()\n\t/build/cmd/root.go:263"
+	in += "\nat 2026-12-08T18:04:20Z took 1500ms, retry 3 of 4, status 429"
+	out := Scrub(in, allowed)
+	for _, kept := range []string{"2026-12-08T18:04:20Z", "1500ms", "status 429", "https://api.linear.app/<path>", "Argument Validation Error", "status 400",
+		"github.com/piyush-gambhir/linear-cli/cli-go/cmd.Execute", "root.go:263"} {
+		if !strings.Contains(out, kept) {
+			t.Errorf("lost %q:\n%s", kept, out)
+		}
+	}
+}
+
+func TestMaskArgsKeepsOnlyCommandWordsAndFlagNames(t *testing.T) {
+	commands := map[string]bool{"issue": true, "create": true}
+	isCmd := func(w string, depth int) bool { return commands[w] }
+	takes := func(f string) bool { return f == "t" || f == "team" || f == "label" || f == "o" }
+	got := MaskArgs("linear", []string{"issue", "create", "-t", "Fix Acme login", "--team=ENG", "--label", "secret",
+		"--allow-duplicate", "-o", "json", "extra positional"}, isCmd, takes)
+	want := "linear issue create -t <value> --team=<value> --label <value> --allow-duplicate -o <value> <value>"
+	if got != want {
+		t.Fatalf("got  %s\nwant %s", got, want)
+	}
+	// a positional value that happens to equal a command word after the path stays masked
+	if got := MaskArgs("linear", []string{"issue", "get", "create"}, func(w string, d int) bool { return d < 2 && (w == "issue" || w == "get") }, takes); got != "linear issue get <value>" {
+		t.Fatalf("got %s", got)
+	}
+}
+
+func TestRecordAndReadLastFailureIsScrubbedAndPrivate(t *testing.T) {
+	c := Config{App: "linear", Dir: t.TempDir(), Version: "1.0.0", AllowedHosts: allowed}
+	if _, err := LastFailure(c); err == nil {
+		t.Fatal("expected an error before anything is recorded")
+	}
+	RecordFailure(c, "linear issue get <value>", errors.New("issue ACME-9 not found for bob@acme.com"))
+	f, err := LastFailure(c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(f.Error, "bob@") || strings.Contains(f.Error, "ACME-9") || f.Command != "linear issue get <value>" {
+		t.Fatalf("failure = %+v", f)
+	}
+	if info, err := os.Stat(failurePath(c)); err != nil || info.Mode().Perm() != 0o600 {
+		t.Fatalf("failure file perms: %v %v", info, err)
+	}
+}
+
+func TestPreviewAndLinkFallback(t *testing.T) {
+	c := Config{App: "linear", Repo: "owner/linear-cli", Dir: t.TempDir(), Version: "1.2.3", Commit: "abcdef1234567", Auth: "oauth2", AllowedHosts: allowed}
+	r := Report{Title: "issue create fails for jane@acme.com", Description: "Ran create in team ENG-1", Failure: &Failure{Command: "linear issue create -t <value>", Error: "boom", At: "2026-01-01T00:00:00Z"}}
+	title, body := Preview(c, r)
+	if title != "[linear] issue create fails for <email>" {
+		t.Fatalf("title = %q", title)
+	}
+	for _, want := range []string{"### Failed command", "linear issue create -t <value>", "### Error", "boom", "linear 1.2.3 (commit abcdef1)", "auth: oauth2"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("body lacks %q:\n%s", want, body)
+		}
+	}
+	u, err := url.Parse(newIssueURL(c, title, body))
+	if err != nil || u.Host != "github.com" || u.Path != "/owner/linear-cli/issues/new" || u.Query().Get("labels") != Label || u.Query().Get("title") != title {
+		t.Fatalf("link = %v %v", u, err)
+	}
+}
+
+func TestDailyLimit(t *testing.T) {
+	c := Config{App: "linear", Repo: "owner/x", Dir: t.TempDir()}
+	for i := 0; i < DailyLimit; i++ {
+		if err := checkLimit(c); err != nil {
+			t.Fatalf("report %d refused: %v", i, err)
+		}
+		recordSubmission(c)
+	}
+	if err := checkLimit(c); err == nil || !strings.Contains(err.Error(), "limit") {
+		t.Fatalf("limit not enforced: %v", err)
+	}
+}
+
+func TestSubmitNeedsTitle(t *testing.T) {
+	if _, err := Submit(Config{App: "x", Repo: "o/x", Dir: t.TempDir()}, Report{}); err == nil {
+		t.Fatal("expected a title error")
+	}
+}

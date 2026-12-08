@@ -53,6 +53,8 @@ make fmt     # gofmt
 │   │   ├── login.go            # Interactive login
 │   │   ├── version.go          # version command
 │   │   ├── update.go           # update command (self-update on macOS, Linux, Windows; --check)
+│   │   ├── resolve.go          # commands resolve (offline effect/flag resolution)
+│   │   ├── report.go           # report-bug, and the failure recorder used by Execute
 │   │   ├── traces/             # search, get, services, operations, dependencies, callers
 │   │   ├── metrics/            # query, query-range, labels, label-values, series
 │   │   ├── logs/               # query, hits, stats, streams, field-names, field-values, status
@@ -72,6 +74,7 @@ make fmt     # gofmt
 │   │   ├── cmdutil/            # Shared command state (config, client, output format, flags)
 │   │   ├── config/             # Config file, profiles, and auth resolution
 │   │   ├── output/             # JSON/YAML/Table formatters
+│   │   ├── report/             # Scrubbed bug reports (shared verbatim with the sibling CLIs)
 │   │   ├── timeflag/           # Flexible time range parsing (RFC3339, Unix, relative durations)
 │   │   ├── types/              # Shared data types (trace, metric, log, common)
 │   │   └── update/             # Release check, update notice, and self-update
@@ -144,7 +147,9 @@ Paths are relative to `cli-go/`.
    - Add a `Long` description with examples to the command
    - Update `README.md` with the new command
    - Update `CLAUDE.md` if it's a commonly-used command
-   - Update the skill's `references/commands.md`
+   - Update the skill (`cubeapm/SKILL.md`) and `cubeapm/references/commands.md`
+   - Update `docs/llms.txt` (CI's `scripts/check-llms.sh` fails if a top-level command is missing)
+   - If the command is a write, annotate it `mutates=true` and update the digest in `cmd/agent_safety_manifest_test.go`
 
 ## Code Style
 
@@ -198,9 +203,10 @@ The `v*` tag triggers GitHub Actions to:
 
 ## Reporting Issues
 
-- Use GitHub Issues
-- Include: CLI version (`cubeapm version`), OS/arch, command that failed, error output
+- Quickest: `cubeapm report-bug -t "what broke"` files a scrubbed issue with the last failed command attached
+- Or use GitHub Issues and include: CLI version (`cubeapm version`), OS/arch, command that failed, error output
 - For feature requests, describe the use case
+- Security problems: report privately, see [SECURITY.md](SECURITY.md)
 
 ## License
 

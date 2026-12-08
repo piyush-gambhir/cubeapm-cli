@@ -85,6 +85,25 @@ Release notes: https://github.com/piyush-gambhir/cubeapm-cli/releases/tag/v<late
 
 There is no check, and no network request, when stderr is not a terminal, when `CI` is set, with `--quiet` or `CUBEAPM_QUIET`, when `CUBEAPM_NO_UPDATE_NOTIFIER=1` or `NO_UPDATE_NOTIFIER=1` is set, on `dev` builds, or for `update`, `version`, `completion`, and `help`. Scripts, CI jobs, and coding agents therefore never see it.
 
+### `cubeapm report-bug`
+
+Report a bug in the CLI itself as a GitHub issue on `piyush-gambhir/cubeapm-cli` (label `agent-report`). Aliases: `bug`, `report`. Needs no login or config and works under `--read-only`.
+
+```bash
+cubeapm report-bug -t "traces search ignores --env" -d "Ran traces search --env PROD; got spans from every env"
+cubeapm report-bug -t "crash on logs query --limit" --dry-run    # show the report, file nothing
+```
+
+| Flag | Short | Type | Default | Description |
+|------|-------|------|---------|-------------|
+| `--title` | `-t` | string | | One line: what broke (required) |
+| `--description` | `-d` | string | | What you ran, what you expected, what happened instead |
+| `--last` | | bool | `false` | Attach the last failed command even if it is older than 15 minutes |
+| `--no-last` | | bool | `false` | Do not attach the last failed command |
+| `--dry-run` | | bool | `false` | Show the report without filing it |
+
+The last failed `cubeapm` command (within 15 minutes) and its error are attached. Everything is scrubbed first: the command keeps only its words and flag names (every value becomes `<value>`), and tokens, emails, URLs, hosts, IPs, ids and quoted text are removed from the error, title and description. The report adds the CLI version, OS/arch and auth method (`kratos` or `none`), never the server or account. It is filed with the GitHub CLI (`gh`) when it is installed and signed in; an open report with the same title gets a comment instead. Without `gh` it prints a prefilled new-issue link. At most 5 reports a day. `-o json` prints `{"action": "created|commented|link", "url": ..., "title": ...}` (with `--dry-run`: `title`, `body`, `repo`).
+
 ---
 
 ## Traces Commands

@@ -1,0 +1,395 @@
+// Package report lets users and coding agents report CLI bugs as GitHub
+// issues. Everything that leaves the machine is scrubbed first: the failed
+// command keeps only its words and flag names, and error text loses tokens,
+// emails, URLs, hosts, IPs, ids, issue keys and quoted text. Reports are
+// limited per day so an agent in a loop cannot flood the tracker.
+//
+// The package has no dependencies on the rest of the CLI so it can be copied
+// between the sibling CLIs unchanged; Config carries everything app-specific.
+package report
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/url"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"runtime"
+	"strings"
+	"time"
+)
+
+// Config describes the CLI that is reporting.
+type Config struct {
+	App          string   // binary name, e.g. "linear"
+	Repo         string   // GitHub owner/name that receives reports
+	Dir          string   // private directory for the last failure and the rate limit
+	Version      string   // CLI version
+	Commit       string   // build commit
+	Auth         string   // auth method in use (e.g. "oauth2", "api_key"), never a credential
+	AllowedHosts []string // public hosts safe to keep in reports, e.g. the vendor API host
+}
+
+// Label marks issues filed through this package.
+const Label = "agent-report"
+
+// DailyLimit is how many reports one machine may file per 24 hours.
+const DailyLimit = 5
+
+const maxErrorLen = 3000
+
+// Failure is the last failed command, already scrubbed when it is saved.
+type Failure struct {
+	At      string `json:"at"`
+	Command string `json:"command"`
+	Error   string `json:"error"`
+	Version string `json:"version"`
+}
+
+func failurePath(c Config) string { return filepath.Join(c.Dir, "last-failure.json") }
+func historyPath(c Config) string { return filepath.Join(c.Dir, "reports.json") }
+
+// RecordFailure saves a scrubbed record of a failed command so that
+// `report-bug --last` can attach it. command must already be masked
+// (see MaskArgs). Errors are ignored: this must never break the CLI.
+func RecordFailure(c Config, command string, err error) {
+	if err == nil || c.Dir == "" {
+		return
+	}
+	f := Failure{
+		At:      time.Now().UTC().Format(time.RFC3339),
+		Command: command,
+		Error:   truncate(Scrub(err.Error(), c.AllowedHosts), maxErrorLen),
+		Version: c.Version,
+	}
+	data, jerr := json.MarshalIndent(f, "", "  ")
+	if jerr != nil || os.MkdirAll(c.Dir, 0o700) != nil {
+		return
+	}
+	_ = os.WriteFile(failurePath(c), data, 0o600)
+}
+
+// LastFailure returns the most recently recorded failure.
+func LastFailure(c Config) (*Failure, error) {
+	data, err := os.ReadFile(failurePath(c))
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, fmt.Errorf("no failed %s command has been recorded yet", c.App)
+	}
+	if err != nil {
+		return nil, err
+	}
+	var f Failure
+	if err := json.Unmarshal(data, &f); err != nil {
+		return nil, fmt.Errorf("reading the last failure: %w", err)
+	}
+	return &f, nil
+}
+
+// MaskArgs turns a command line into one that is safe to publish: command
+// words and flag names stay, every value becomes <value>. isCommand reports
+// whether a positional word is part of the command path (e.g. "issue",
+// "create"); takesValue reports whether a flag (without dashes) consumes the
+// next argument.
+func MaskArgs(app string, args []string, isCommand func(word string, depth int) bool, takesValue func(flag string) bool) string {
+	out := []string{app}
+	depth, skipNext := 0, false
+	inCommand := true
+	for _, a := range args {
+		switch {
+		case skipNext:
+			out = append(out, "<value>")
+			skipNext = false
+		case a == "--":
+			out = append(out, "--")
+			inCommand = false
+		case strings.HasPrefix(a, "-") && len(a) > 1:
+			name, _, hasValue := strings.Cut(strings.TrimLeft(a, "-"), "=")
+			prefix := a[:len(a)-len(strings.TrimLeft(a, "-"))]
+			if !regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]*$`).MatchString(name) {
+				out = append(out, "<value>")
+				continue
+			}
+			if hasValue {
+				out = append(out, prefix+name+"=<value>")
+			} else {
+				out = append(out, prefix+name)
+				skipNext = takesValue(name)
+			}
+		case inCommand && isCommand(a, depth):
+			out = append(out, a)
+			depth++
+		default:
+			inCommand = false
+			out = append(out, "<value>")
+		}
+	}
+	return strings.Join(out, " ")
+}
+
+var (
+	reTokenPrefixed = regexp.MustCompile(`\b(?:lin_(?:api|oauth)|gh[pousr]|github_pat|glpat|xox[abprs]|sk|pk|rk|AKIA|ASIA|AIza|ya29)[-_.A-Za-z0-9]{8,}`)
+	reJWT           = regexp.MustCompile(`\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}`)
+	reBearer        = regexp.MustCompile(`(?i)\b(bearer|basic|token)\s+[A-Za-z0-9._~+/=-]{8,}`)
+	reKeyValue      = regexp.MustCompile(`(?i)\b(api[_-]?key|access[_-]?token|refresh[_-]?token|token|secret|password|passwd|authorization|cookie|session)(["']?\s*[:=]\s*["']?)[^\s"',;&]+`)
+	reURL           = regexp.MustCompile(`(?i)\b[a-z][a-z0-9+.-]*://[^\s"'<>()\[\]{}]+`)
+	reEmail         = regexp.MustCompile(`(?i)\b[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}\b`)
+	reIPv4          = regexp.MustCompile(`\b(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?\b`)
+	reIPv6          = regexp.MustCompile(`(?i)\b(?:[0-9a-f]{1,4}:){3,7}[0-9a-f]{1,4}\b`)
+	reUUID          = regexp.MustCompile(`(?i)\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b`)
+	reLongHex       = regexp.MustCompile(`(?i)\b[0-9a-f]{12,}\b`)
+	reLongOpaque    = regexp.MustCompile(`\b[A-Za-z0-9_+=-]{32,}\b`)
+	reNumberish     = regexp.MustCompile(`\+?\d[\d ().-]{6,}\d`)
+	reIssueKey      = regexp.MustCompile(`\b[A-Z][A-Z0-9]{1,9}-\d+\b`)
+	reHost          = regexp.MustCompile(`(?i)\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:com|net|org|io|ai|app|dev|co|in|cloud|tech|xyz|me|us|uk|de|internal|local|lan|corp|svc|cluster)\b`)
+	reHomePath      = regexp.MustCompile(`(?i)(/Users/|/home/|[A-Z]:\\Users\\)[^/\\\s"']+`)
+	reDoubleQuoted  = regexp.MustCompile(`"[^"\n]{1,200}"`)
+	reSingleQuoted  = regexp.MustCompile(`'[^'\n]{1,200}'`)
+	reBacktick      = regexp.MustCompile("`[^`\n]{1,200}`")
+)
+
+// Scrub removes anything that could identify a person, organization, system
+// or credential from text. allowedHosts (e.g. the vendor's public API host)
+// are kept so reports stay useful.
+func Scrub(s string, allowedHosts []string) string {
+	keep := func(host string) bool {
+		host = strings.ToLower(host)
+		for _, h := range allowedHosts {
+			h = strings.ToLower(h)
+			if host == h || strings.HasSuffix(host, "."+h) {
+				return true
+			}
+		}
+		return false
+	}
+	s = reHomePath.ReplaceAllString(s, "${1}<user>")
+	s = reJWT.ReplaceAllString(s, "<token>")
+	s = reTokenPrefixed.ReplaceAllString(s, "<token>")
+	s = reBearer.ReplaceAllString(s, "$1 <token>")
+	s = reKeyValue.ReplaceAllString(s, "$1$2<redacted>")
+	s = reURL.ReplaceAllStringFunc(s, func(u string) string {
+		if p, err := url.Parse(u); err == nil && keep(p.Hostname()) {
+			return p.Scheme + "://" + p.Host + "/<path>"
+		}
+		return "<url>"
+	})
+	s = reEmail.ReplaceAllString(s, "<email>")
+	s = reUUID.ReplaceAllString(s, "<id>")
+	s = reIPv4.ReplaceAllString(s, "<ip>")
+	s = reIPv6.ReplaceAllString(s, "<ip>")
+	s = reHost.ReplaceAllStringFunc(s, func(h string) string {
+		if keep(h) {
+			return h
+		}
+		return "<host>"
+	})
+	s = reNumberish.ReplaceAllStringFunc(s, func(n string) string {
+		// phone numbers and long numeric ids; dates and times have fewer digits
+		digits := 0
+		for _, r := range n {
+			if r >= '0' && r <= '9' {
+				digits++
+			}
+		}
+		if digits >= 9 {
+			return "<number>"
+		}
+		return n
+	})
+	s = reIssueKey.ReplaceAllString(s, "<KEY-n>")
+	s = reLongHex.ReplaceAllString(s, "<hex>")
+	s = reLongOpaque.ReplaceAllStringFunc(s, func(w string) string {
+		// opaque secrets mix letters and digits; long plain words do not
+		if strings.ContainsAny(w, "0123456789") && strings.IndexFunc(w, func(r rune) bool { return r >= 'A' && r <= 'z' }) >= 0 {
+			return "<redacted>"
+		}
+		return w
+	})
+	s = reDoubleQuoted.ReplaceAllString(s, `"<text>"`)
+	s = reSingleQuoted.ReplaceAllString(s, `'<text>'`)
+	s = reBacktick.ReplaceAllString(s, "`<text>`")
+	return s
+}
+
+// Report is what gets filed.
+type Report struct {
+	Title       string
+	Description string
+	Failure     *Failure
+}
+
+// Title returns the issue title.
+func (r Report) title(c Config) string {
+	return truncate("["+c.App+"] "+strings.TrimSpace(Scrub(r.Title, c.AllowedHosts)), 120)
+}
+
+// Body renders the issue body in Markdown.
+func (r Report) body(c Config) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "Reported automatically with `%s report-bug` (usually by a coding agent).\n\n", c.App)
+	if d := strings.TrimSpace(Scrub(r.Description, c.AllowedHosts)); d != "" {
+		fmt.Fprintf(&b, "### What happened\n\n%s\n\n", truncate(d, 2000))
+	}
+	if f := r.Failure; f != nil {
+		fmt.Fprintf(&b, "### Failed command\n\n```\n%s\n```\n\n", f.Command)
+		fmt.Fprintf(&b, "### Error\n\n```\n%s\n```\n\n", f.Error)
+	}
+	fmt.Fprintf(&b, "### Environment\n\n- %s %s", c.App, c.Version)
+	if c.Commit != "" && c.Commit != "unknown" {
+		fmt.Fprintf(&b, " (commit %s)", shortCommit(c.Commit))
+	}
+	fmt.Fprintf(&b, "\n- %s/%s, %s\n", runtime.GOOS, runtime.GOARCH, runtime.Version())
+	if c.Auth != "" {
+		fmt.Fprintf(&b, "- auth: %s\n", c.Auth)
+	}
+	if f := r.Failure; f != nil && f.At != "" {
+		fmt.Fprintf(&b, "- failed at: %s\n", f.At)
+	}
+	b.WriteString("\n<sub>Values, ids, emails, hosts and tokens were removed before filing.</sub>\n")
+	return b.String()
+}
+
+// Preview returns the title and body that would be filed.
+func Preview(c Config, r Report) (title, body string) { return r.title(c), r.body(c) }
+
+// Result says what Submit did.
+type Result struct {
+	Action string `json:"action"` // created, commented, or link
+	URL    string `json:"url"`
+	Title  string `json:"title"`
+}
+
+// Submit files the report: through the GitHub CLI when it is installed and
+// signed in (commenting on an open report with the same title instead of
+// opening a duplicate), else it returns a prefilled new-issue link.
+func Submit(c Config, r Report) (*Result, error) {
+	if strings.TrimSpace(r.Title) == "" {
+		return nil, fmt.Errorf("a title is required (-t): one line saying what broke")
+	}
+	if err := checkLimit(c); err != nil {
+		return nil, err
+	}
+	title, body := Preview(c, r)
+	res, err := submitWithGH(c, title, body)
+	if err != nil {
+		res = &Result{Action: "link", URL: newIssueURL(c, title, body), Title: title}
+	}
+	if res.Action != "link" {
+		recordSubmission(c)
+	}
+	return res, nil
+}
+
+func ghCommand(args ...string) *exec.Cmd {
+	cmd := exec.Command("gh", args...)
+	cmd.Env = append(os.Environ(), "GH_PROMPT_DISABLED=1", "GH_NO_UPDATE_NOTIFIER=1")
+	return cmd
+}
+
+func submitWithGH(c Config, title, body string) (*Result, error) {
+	if _, err := exec.LookPath("gh"); err != nil {
+		return nil, err
+	}
+	// an open report with the same title gets a comment, not a duplicate
+	out, err := ghCommand("issue", "list", "-R", c.Repo, "--state", "open", "--search", title+" in:title",
+		"--json", "number,title,url", "--limit", "20").Output()
+	if err == nil {
+		var issues []struct {
+			Number int    `json:"number"`
+			Title  string `json:"title"`
+			URL    string `json:"url"`
+		}
+		if json.Unmarshal(out, &issues) == nil {
+			for _, is := range issues {
+				if strings.EqualFold(strings.TrimSpace(is.Title), title) {
+					cmd := ghCommand("issue", "comment", fmt.Sprint(is.Number), "-R", c.Repo, "--body-file", "-")
+					cmd.Stdin = strings.NewReader("Seen again.\n\n" + body)
+					if cerr := cmd.Run(); cerr != nil {
+						return nil, cerr
+					}
+					return &Result{Action: "commented", URL: is.URL, Title: title}, nil
+				}
+			}
+		}
+	}
+	create := func(withLabel bool) ([]byte, error) {
+		args := []string{"issue", "create", "-R", c.Repo, "--title", title, "--body-file", "-"}
+		if withLabel {
+			args = append(args, "--label", Label)
+		}
+		cmd := ghCommand(args...)
+		cmd.Stdin = strings.NewReader(body)
+		var stderr bytes.Buffer
+		cmd.Stderr = &stderr
+		out, err := cmd.Output()
+		if err != nil {
+			return nil, fmt.Errorf("%w: %s", err, strings.TrimSpace(stderr.String()))
+		}
+		return out, nil
+	}
+	out, err = create(true)
+	if err != nil && strings.Contains(strings.ToLower(err.Error()), "label") {
+		out, err = create(false) // the repo has no agent-report label
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &Result{Action: "created", URL: strings.TrimSpace(string(out)), Title: title}, nil
+}
+
+func newIssueURL(c Config, title, body string) string {
+	const maxBody = 6000 // keep the link under browser URL limits
+	q := url.Values{}
+	q.Set("title", title)
+	q.Set("labels", Label)
+	q.Set("body", truncate(body, maxBody))
+	return "https://github.com/" + c.Repo + "/issues/new?" + q.Encode()
+}
+
+func loadHistory(c Config) []int64 {
+	data, err := os.ReadFile(historyPath(c))
+	if err != nil {
+		return nil
+	}
+	var at []int64
+	_ = json.Unmarshal(data, &at)
+	cutoff := time.Now().Add(-24 * time.Hour).Unix()
+	kept := at[:0]
+	for _, t := range at {
+		if t >= cutoff {
+			kept = append(kept, t)
+		}
+	}
+	return kept
+}
+
+func checkLimit(c Config) error {
+	if n := len(loadHistory(c)); n >= DailyLimit {
+		return fmt.Errorf("already filed %d reports in the last 24 hours (limit %d); file more by hand at https://github.com/%s/issues", n, DailyLimit, c.Repo)
+	}
+	return nil
+}
+
+func recordSubmission(c Config) {
+	at := append(loadHistory(c), time.Now().Unix())
+	if data, err := json.Marshal(at); err == nil && os.MkdirAll(c.Dir, 0o700) == nil {
+		_ = os.WriteFile(historyPath(c), data, 0o600)
+	}
+}
+
+func truncate(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	return s[:n] + "\n…(truncated)"
+}
+
+func shortCommit(s string) string {
+	if len(s) > 7 {
+		return s[:7]
+	}
+	return s
+}

@@ -1118,6 +1118,15 @@ There is no check, and no network request, when stderr is not a terminal, when `
 
 ---
 
+#### `report-bug`
+
+Report a bug in the CLI itself (a crash, wrong output, an unhelpful error, a missing feature) as a GitHub issue. The last failed command (within 15 minutes) and its error are attached, scrubbed first: only command words and flag names are kept, and tokens, emails, URLs, hosts, IPs, ids and quoted text are removed. Files through the GitHub CLI (`gh`) when it is signed in, otherwise prints a prefilled link. Needs no login and works under `--read-only`.
+
+```
+cubeapm report-bug -t "traces search ignores --env" -d "what you ran, expected, got"
+cubeapm report-bug -t "crash on logs query" --dry-run   # show the report, file nothing
+```
+
 ## Common Workflows
 
 ### Investigate an error in production
@@ -1193,6 +1202,15 @@ cubeapm logs hits --query '*' --last 24h --step 1h
 ## Contributing
 
 Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+
+## For agents and scripts
+
+- `-o json` on the read commands; data on stdout, messages on stderr; errors as `{"error": ...}` JSON under `-o json`, exit code 1.
+- `--read-only` (or `CUBEAPM_READ_ONLY=true`, or `read_only: true` in the profile) blocks every write before a request is sent.
+- `--no-input` never prompts; `cubeapm update` then needs `--yes`.
+- `cubeapm commands resolve -- <args>` says whether a command line would read or write, without running it.
+- `cubeapm report-bug -t "what broke"` files a scrubbed GitHub issue (with the last failed command attached) so agents can report CLI bugs as they hit them.
+- Agent skill: [cubeapm/SKILL.md](cubeapm/SKILL.md). LLM manual: [docs/llms.txt](docs/llms.txt). Security: [SECURITY.md](SECURITY.md).
 
 ## Agent Skills
 
