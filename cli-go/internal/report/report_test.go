@@ -223,3 +223,16 @@ func TestScrubTokenPrefixesNeedSeparatorAndQueryKeepsShape(t *testing.T) {
 		t.Fatalf("query: %s", got)
 	}
 }
+
+func TestScrubMultiWordNames(t *testing.T) {
+	for in, want := range map[string]string{
+		"ran it on project Zorblax Rollout":                "ran it on project <name>",
+		"customer Acme Corp Holdings, team Blue Ops.":      "customer <name>, team <name>.",
+		"dashboard Payments Overview Not Found":            "dashboard <name> Not Found",
+		"project Globex not found in workspace Initech HQ": "project <name> not found in workspace <name>",
+	} {
+		if got := Scrub(in, allowed); got != want {
+			t.Errorf("Scrub(%q)\n got  %q\n want %q", in, got, want)
+		}
+	}
+}
