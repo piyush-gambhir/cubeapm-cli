@@ -4,6 +4,9 @@
 // emails, URLs, hosts, IPs, ids, issue keys and quoted text. Reports are
 // limited per day so an agent in a loop cannot flood the tracker.
 //
+// NO_BUG_REPORTS=1 (every CLI that uses this package) or <APP>_NO_BUG_REPORTS=1
+// (one CLI) turns reporting off: nothing is recorded and nothing is filed.
+//
 // The package has no dependencies on the rest of the CLI so it can be copied
 // between the sibling CLIs unchanged; Config carries everything app-specific.
 package report
@@ -32,6 +35,20 @@ type Config struct {
 	Commit       string   // build commit
 	Auth         string   // auth method in use (e.g. "oauth2", "api_key"), never a credential
 	AllowedHosts []string // public hosts safe to keep in reports, e.g. the vendor API host
+	Values       []string // values typed on the failed command line; removed from its error (see MaskArgsValues)
+}
+
+// Disabled reports whether bug reporting is turned off, and by which variable.
+func Disabled(app string) (bool, string) {
+	appVar := strings.ToUpper(regexp.MustCompile(`[^A-Za-z0-9]+`).ReplaceAllString(app, "_")) + "_NO_BUG_REPORTS"
+	for _, name := range []string{appVar, "NO_BUG_REPORTS"} {
+		switch strings.ToLower(strings.TrimSpace(os.Getenv(name))) {
+		case "", "0", "false", "no", "off":
+		default:
+			return true, name
+		}
+	}
+	return false, ""
 }
 
 // Label marks issues filed through this package.
@@ -60,10 +77,13 @@ func RecordFailure(c Config, command string, err error) {
 	if err == nil || c.Dir == "" {
 		return
 	}
+	if off, _ := Disabled(c.App); off {
+		return
+	}
 	f := Failure{
 		At:      time.Now().UTC().Format(time.RFC3339),
 		Command: command,
-		Error:   truncate(Scrub(err.Error(), c.AllowedHosts), maxErrorLen),
+		Error:   truncate(Scrub(ScrubValues(err.Error(), c.Values), c.AllowedHosts), maxErrorLen),
 		Version: c.Version,
 	}
 	data, jerr := json.MarshalIndent(f, "", "  ")
@@ -95,13 +115,23 @@ func LastFailure(c Config) (*Failure, error) {
 // "create"); takesValue reports whether a flag (without dashes) consumes the
 // next argument.
 func MaskArgs(app string, args []string, isCommand func(word string, depth int) bool, takesValue func(flag string) bool) string {
+	masked, _ := MaskArgsValues(app, args, isCommand, takesValue)
+	return masked
+}
+
+// MaskArgsValues is MaskArgs that also returns the values it masked, so they
+// can be removed from the error text too (Config.Values): servers often echo
+// back the names and ids they were given.
+func MaskArgsValues(app string, args []string, isCommand func(word string, depth int) bool, takesValue func(flag string) bool) (string, []string) {
 	out := []string{app}
+	var values []string
 	depth, skipNext := 0, false
 	inCommand := true
 	for _, a := range args {
 		switch {
 		case skipNext:
 			out = append(out, "<value>")
+			values = append(values, a)
 			skipNext = false
 		case a == "--":
 			out = append(out, "--")
@@ -109,12 +139,14 @@ func MaskArgs(app string, args []string, isCommand func(word string, depth int) 
 		case strings.HasPrefix(a, "-") && len(a) > 1:
 			name, _, hasValue := strings.Cut(strings.TrimLeft(a, "-"), "=")
 			prefix := a[:len(a)-len(strings.TrimLeft(a, "-"))]
-			if !regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]*$`).MatchString(name) {
+			if !reFlagName.MatchString(name) {
 				out = append(out, "<value>")
+				values = append(values, a)
 				continue
 			}
 			if hasValue {
 				out = append(out, prefix+name+"=<value>")
+				values = append(values, a[strings.Index(a, "=")+1:])
 			} else {
 				out = append(out, prefix+name)
 				skipNext = takesValue(name)
@@ -125,9 +157,34 @@ func MaskArgs(app string, args []string, isCommand func(word string, depth int) 
 		default:
 			inCommand = false
 			out = append(out, "<value>")
+			values = append(values, a)
 		}
 	}
-	return strings.Join(out, " ")
+	return strings.Join(out, " "), values
+}
+
+// ScrubValues replaces every occurrence of the given values in s, and of
+// their parts when a value is a path or list (a/b, a,b, a:b), ignoring case.
+// Parts shorter than 3 characters are left alone.
+func ScrubValues(s string, values []string) string {
+	var parts []string
+	for _, v := range values {
+		parts = append(parts, v)
+		parts = append(parts, strings.FieldsFunc(v, func(r rune) bool { return strings.ContainsRune("/,:;= \t|", r) })...)
+	}
+	// longest first, so "acme-prod/api" goes before "acme-prod"
+	for i := 1; i < len(parts); i++ {
+		for j := i; j > 0 && len(parts[j]) > len(parts[j-1]); j-- {
+			parts[j], parts[j-1] = parts[j-1], parts[j]
+		}
+	}
+	for _, p := range parts {
+		if p = strings.TrimSpace(p); len(p) < 3 {
+			continue
+		}
+		s = regexp.MustCompile(`(?i)`+regexp.QuoteMeta(p)).ReplaceAllString(s, "<value>")
+	}
+	return s
 }
 
 var (
@@ -142,7 +199,15 @@ var (
 	reUUID          = regexp.MustCompile(`(?i)\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b`)
 	reLongHex       = regexp.MustCompile(`(?i)\b[0-9a-f]{12,}\b`)
 	reLongOpaque    = regexp.MustCompile(`\b[A-Za-z0-9_+=-]{32,}\b`)
-	reNumberish     = regexp.MustCompile(`\+?\d[\d ().-]{6,}\d`)
+	reNumberish     = regexp.MustCompile(`\+?\b\d[\d ().-]{3,}\d`)
+	reDate          = regexp.MustCompile(`\d{4}-\d{2}-\d{2}`)
+	reShortID       = regexp.MustCompile(`\b[A-Za-z0-9]{8,}\b`)
+	reBracketed     = regexp.MustCompile(`\[([^\[\]\s]*[-.@/][^\[\]\s]*)\]`)
+	reNamed         = regexp.MustCompile(`(?i)\b(named|called|project|workspace|organization|org|team|customer|company|client|tenant|index|indices|alias|dashboard|folder|job|pipeline|board|space|property|site|bucket|database|schema|table|collection|repo|repository|namespace|cluster|service|app|application|channel|user|account|profile)(\s+|:\s+|=)([^\s,;()\[\]{}"'<>]+)`)
+	reUnicodeWord   = regexp.MustCompile(`[\p{L}\p{M}\p{N}]+`)
+	reHexAddr       = regexp.MustCompile(`^0x[0-9a-f]+$`)
+	reActionName    = regexp.MustCompile(`^\[[a-z_]+(?::[a-z_*]+(?:/[a-z_*]+)*)+\]$`)
+	reFlagName      = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]*$`)
 	reIssueKey      = regexp.MustCompile(`\b[A-Z][A-Z0-9]{1,9}-\d+\b`)
 	// reHost matches dotted names ending in a country code (any two letters) or a common generic
 	// TLD. Single-dot names ending in a file extension (root.go, README.md) are kept; see Scrub.
@@ -152,7 +217,8 @@ var (
 		"rb": true, "pl": true, "cs": true, "hs": true, "ml": true, "mk": true, "so": true, "db": true, "gz": true, "xz": true,
 		"id": true} // field paths such as issue.id
 	reHomePath     = regexp.MustCompile(`(?i)(/Users/|/home/|[A-Z]:\\Users\\)[^/\\\s"']+`)
-	reDoubleQuoted = regexp.MustCompile(`"[^"\n]{1,200}"`)
+	reDoubleQuoted = regexp.MustCompile(`"([^"\n]{1,200})"(\s*:)?`)
+	reJSONKey      = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_.-]{0,40}$`)
 	reSingleQuoted = regexp.MustCompile(`'[^'\n]{1,200}'`)
 	reBacktick     = regexp.MustCompile("`[^`\n]{1,200}`")
 )
@@ -196,14 +262,17 @@ func Scrub(s string, allowedHosts []string) string {
 		return "<host>"
 	})
 	s = reNumberish.ReplaceAllStringFunc(s, func(n string) string {
-		// phone numbers and long numeric ids; dates and times have fewer digits
+		// phone numbers and numeric ids of 6 or more digits; dates stay
+		if reDate.MatchString(n) {
+			return n
+		}
 		digits := 0
 		for _, r := range n {
 			if r >= '0' && r <= '9' {
 				digits++
 			}
 		}
-		if digits >= 9 {
+		if digits >= 6 {
 			return "<number>"
 		}
 		return n
@@ -217,11 +286,81 @@ func Scrub(s string, allowedHosts []string) string {
 		}
 		return w
 	})
-	s = reDoubleQuoted.ReplaceAllString(s, `"<text>"`)
+	s = reShortID.ReplaceAllStringFunc(s, func(w string) string {
+		// ids such as a1B2c3D4e5: letters mixed with at least two digits; memory
+		// addresses in stack traces (0x140001a2c08) stay
+		if reHexAddr.MatchString(w) {
+			return w
+		}
+		digits := strings.Count(w, "0") + strings.Count(w, "1") + strings.Count(w, "2") + strings.Count(w, "3") +
+			strings.Count(w, "4") + strings.Count(w, "5") + strings.Count(w, "6") + strings.Count(w, "7") +
+			strings.Count(w, "8") + strings.Count(w, "9")
+		if digits >= 2 && digits < len(w) {
+			return "<id>"
+		}
+		return w
+	})
+	s = reBracketed.ReplaceAllStringFunc(s, func(b string) string {
+		if reActionName.MatchString(b) {
+			return b // a permission or action name such as [indices:admin/get]
+		}
+		return "[<text>]"
+	})
+	s = reNamed.ReplaceAllStringFunc(s, func(m string) string {
+		// a name after a word such as "project" or "index": keep plain lowercase words
+		// ("user not found"), replace anything that looks like a name or slug
+		sub := reNamed.FindStringSubmatch(m)
+		name := sub[3]
+		if strings.HasPrefix(name, "<") || !looksLikeName(name) {
+			return m
+		}
+		return sub[1] + sub[2] + "<name>"
+	})
+	s = reUnicodeWord.ReplaceAllStringFunc(s, func(w string) string {
+		for _, r := range w {
+			if r > 127 {
+				return "<text>" // non-English words in an error are almost always data
+			}
+		}
+		return w
+	})
+	s = reDoubleQuoted.ReplaceAllStringFunc(s, func(q string) string {
+		// JSON object keys such as "message": say where a value was, never what it was
+		if m := reDoubleQuoted.FindStringSubmatch(q); m[2] != "" && reJSONKey.MatchString(m[1]) {
+			return q
+		}
+		if strings.HasSuffix(strings.TrimSpace(q), ":") {
+			return `"<text>":`
+		}
+		return `"<text>"`
+	})
 	s = reSingleQuoted.ReplaceAllString(s, `'<text>'`)
 	s = reBacktick.ReplaceAllString(s, "`<text>`")
 	return s
 }
+
+// looksLikeName reports whether a word after "project", "index" and the like is
+// a name: capitalized, or a slug with digits, dashes, dots, underscores or slashes.
+func looksLikeName(w string) bool {
+	if commonWords[strings.ToLower(w)] || !strings.ContainsAny(strings.ToLower(w), "abcdefghijklmnopqrstuvwxyz0123456789") {
+		return false
+	}
+	if w[0] >= 'A' && w[0] <= 'Z' {
+		return true
+	}
+	return strings.ContainsAny(w, "0123456789-_./")
+}
+
+var commonWords = map[string]bool{"not": true, "is": true, "was": true, "has": true, "had": true, "does": true, "did": true,
+	"already": true, "with": true, "for": true, "in": true, "of": true, "the": true, "a": true, "an": true, "to": true,
+	"from": true, "and": true, "or": true, "must": true, "cannot": true, "can": true, "could": true, "should": true,
+	"required": true, "found": true, "exists": true, "missing": true, "id": true, "ids": true, "key": true, "name": true,
+	"none": true, "null": true, "nil": true, "true": true, "false": true, "error": true, "errors": true, "settings": true,
+	"unavailable": true, "default": true, "account": true, "accounts": true, "exception": true, "failed": true,
+	"denied": true, "forbidden": true, "unauthorized": true, "permission": true, "permissions": true, "access": true,
+	"limit": true, "quota": true, "member": true, "members": true, "admin": true, "owner": true, "level": true,
+	"scope": true, "scopes": true, "token": true, "credentials": true, "timeout": true, "list": true, "is_required": true,
+	"by": true, "on": true, "at": true, "as": true, "if": true, "no": true, "you": true, "your": true, "this": true, "that": true}
 
 // Report is what gets filed.
 type Report struct {
@@ -275,6 +414,9 @@ type Result struct {
 // signed in (commenting on an open report with the same title instead of
 // opening a duplicate), else it returns a prefilled new-issue link.
 func Submit(c Config, r Report) (*Result, error) {
+	if off, by := Disabled(c.App); off {
+		return nil, fmt.Errorf("bug reports are turned off (%s is set); nothing was filed", by)
+	}
 	if strings.TrimSpace(r.Title) == "" {
 		return nil, fmt.Errorf("a title is required (-t): one line saying what broke")
 	}

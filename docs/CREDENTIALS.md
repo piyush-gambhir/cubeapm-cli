@@ -258,6 +258,7 @@ The config file is created with `0600` permissions (owner read/write only) to pr
 | `CUBEAPM_READ_ONLY` | Block every write command (`true`/`1`); `false`/`0` never turns off a profile's `read_only: true` |
 | `CUBEAPM_NO_INPUT` | Disable interactive prompts (exactly `true` or `1`) |
 | `CUBEAPM_QUIET` | Suppress informational output (exactly `true` or `1`; ignored if `--quiet` is passed) |
+| `CUBEAPM_NO_BUG_REPORTS` / `NO_BUG_REPORTS` | Turn off `report-bug` and the recording of failed commands |
 
 ### CLI Flags
 

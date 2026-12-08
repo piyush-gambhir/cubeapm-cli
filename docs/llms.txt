@@ -177,6 +177,7 @@ The safety settings (`--read-only`, `--no-input`, `--quiet`) follow different ru
 | `CUBEAPM_NO_INPUT` | Disable all interactive prompts when exactly `true` or `1` |
 | `CUBEAPM_QUIET` | Suppress informational output when exactly `true` or `1` (ignored if `--quiet` is passed); also turns off the update notice |
 | `CUBEAPM_NO_UPDATE_NOTIFIER`, `NO_UPDATE_NOTIFIER` | Any non-empty value turns off the update notice and its GitHub release check |
+| `CUBEAPM_NO_BUG_REPORTS`, `NO_BUG_REPORTS` | `1`/`true` turns off `report-bug` and the recording of failed commands |
 | `CI` | Any non-empty value turns off the update notice and its GitHub release check |
 | `XDG_CONFIG_HOME` | Relocate the config directory |
 
@@ -805,12 +806,17 @@ Report a bug in the CLI itself; aliases `bug`, `report`. Needs no login and work
 `cubeapm report-bug -t "<what broke>" -d "<what you ran, expected, got>"` files a GitHub issue on
 piyush-gambhir/cubeapm-cli (label `agent-report`) through `gh`, or prints a prefilled link without it.
 The last failed command (within 15 minutes; `--last` for older, `--no-last` for none) and its error are
-attached. Everything is scrubbed first: the command keeps only command words and flag names; tokens,
-emails, URLs, hosts, IPs, ids and quoted text are removed. The report includes the CLI version, OS and
-auth method, never the server or account. An open report with the same title gets a comment instead.
-Limit: 5 a day. `--dry-run` shows the report without filing. `-o json` prints `action` (`created`,
-`commented`, `link`), `url` and `title`. Use it for CLI bugs, not for connection, auth, permission,
-invalid PromQL/LogsQL or CubeAPM server (5xx) errors.
+attached. Everything is scrubbed first: the command keeps only command words and flag names; the values
+typed on it are also removed from the error, as are tokens, emails, URLs, hosts, IPs, ids, numbers of 6+
+digits, names after words like "service" or "user", bracketed and quoted text, and non-English words. The
+report includes the CLI version, OS and auth method, never the server or account. Reports are public: keep
+server, service and people names, query text and ids out of the title and description. An open report with
+the same title gets a comment instead. Limit: 5 a day. `--dry-run` shows the report without filing. `-o
+json` prints `action` (`created`, `commented`, `link`), `url` and `title`. Use it for CLI bugs, not for
+connection, auth, permission, invalid PromQL/LogsQL or CubeAPM server (5xx) errors.
+
+Turn reporting off with `NO_BUG_REPORTS=1` (every CLI that has report-bug) or `CUBEAPM_NO_BUG_REPORTS=1`:
+no failure is recorded and `report-bug` refuses to file.
 
 ## Output formats
 

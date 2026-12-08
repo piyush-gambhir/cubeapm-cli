@@ -17,4 +17,6 @@ public issue. You'll get a reply within a week.
   reached over an untrusted network.
 - `cubeapm update` verifies the SHA-256 checksum of the downloaded release before installing it.
 - `cubeapm report-bug` files only the command's words and flag names (every value is replaced) and
-  removes tokens, emails, URLs, hosts, IPs, ids and quoted text from error text before filing.
+  removes the typed values, tokens, emails, URLs, hosts, IPs, ids, names and quoted text from error text
+  before filing. Reports are public GitHub issues. `NO_BUG_REPORTS=1` or `CUBEAPM_NO_BUG_REPORTS=1` turns
+  reporting off: nothing is recorded and nothing is filed.

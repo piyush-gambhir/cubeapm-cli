@@ -94,6 +94,9 @@ export CUBEAPM_ADMIN_PORT=3199
 
 # Turn off the update notice (NO_UPDATE_NOTIFIER=1 and CI also work)
 export CUBEAPM_NO_UPDATE_NOTIFIER=1
+
+# Turn off report-bug and the recording of failed commands (NO_BUG_REPORTS=1 also works)
+export CUBEAPM_NO_BUG_REPORTS=1
 ```
 
 ### CLI flags (override everything)
@@ -1120,7 +1123,7 @@ There is no check, and no network request, when stderr is not a terminal, when `
 
 #### `report-bug`
 
-Report a bug in the CLI itself (a crash, wrong output, an unhelpful error, a missing feature) as a GitHub issue. The last failed command (within 15 minutes) and its error are attached, scrubbed first: only command words and flag names are kept, and tokens, emails, URLs, hosts, IPs, ids and quoted text are removed. Files through the GitHub CLI (`gh`) when it is signed in, otherwise prints a prefilled link. Needs no login and works under `--read-only`.
+Report a bug in the CLI itself (a crash, wrong output, an unhelpful error, a missing feature) as a GitHub issue. The last failed command (within 15 minutes) and its error are attached, scrubbed first: only command words and flag names are kept, the values you typed are removed from the error too, and tokens, emails, URLs, hosts, IPs, ids, long numbers, names and quoted text are removed. Reports are public; preview one with `--dry-run`. Files through the GitHub CLI (`gh`) when it is signed in, otherwise prints a prefilled link. Needs no login and works under `--read-only`. Turn reporting off with `NO_BUG_REPORTS=1` (all CLIs) or `CUBEAPM_NO_BUG_REPORTS=1`: nothing is recorded and `report-bug` refuses.
 
 ```
 cubeapm report-bug -t "traces search ignores --env" -d "what you ran, expected, got"
@@ -1209,7 +1212,7 @@ Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines
 - `--read-only` (or `CUBEAPM_READ_ONLY=true`, or `read_only: true` in the profile) blocks every write before a request is sent.
 - `--no-input` never prompts; `cubeapm update` then needs `--yes`.
 - `cubeapm commands resolve -- <args>` says whether a command line would read or write, without running it.
-- `cubeapm report-bug -t "what broke"` files a scrubbed GitHub issue (with the last failed command attached) so agents can report CLI bugs as they hit them.
+- `cubeapm report-bug -t "what broke"` files a scrubbed, public GitHub issue (with the last failed command attached) so agents can report CLI bugs as they hit them. Preview with `--dry-run`; turn it off with `NO_BUG_REPORTS=1` (all CLIs) or `CUBEAPM_NO_BUG_REPORTS=1`.
 - Agent skill: [cubeapm/SKILL.md](cubeapm/SKILL.md). LLM manual: [docs/llms.txt](docs/llms.txt). Security: [SECURITY.md](SECURITY.md).
 
 ## Agent Skills

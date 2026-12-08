@@ -119,3 +119,77 @@ func TestSubmitNeedsTitle(t *testing.T) {
 		t.Fatal("expected a title error")
 	}
 }
+
+func TestScrubMaximumProtection(t *testing.T) {
+	in := `index [acme-customers-2026] missing; project Globex not found in workspace initech-prod
+ticket 987654 and pin 560034, local phone 9876 5432, trace AbCdEf123456XyZ, project id a1B2c3D4e5
+user Ramesh, customer Müller GmbH, खाता नहीं मिला, {"message":"no access for Initech","code":"E42"}
+dashboard abc-def-123 in folder Ops/Payments, called "Q3 revenue"`
+	out := Scrub(in, allowed)
+	for _, leak := range []string{"acme", "Globex", "initech", "Initech", "987654", "560034", "9876", "5432", "AbCdEf123456XyZ",
+		"a1B2c3D4e5", "Ramesh", "Müller", "खाता", "abc-def-123", "Payments", "Q3 revenue"} {
+		if strings.Contains(out, leak) {
+			t.Errorf("scrubbed text still contains %q:\n%s", leak, out)
+		}
+	}
+	for _, kept := range []string{"index [<text>] missing", "not found in workspace", `{"message":"<text>","code":"<text>"}`} {
+		if !strings.Contains(out, kept) {
+			t.Errorf("scrubbed text lacks %q:\n%s", kept, out)
+		}
+	}
+}
+
+func TestScrubKeepsOrdinaryErrorText(t *testing.T) {
+	for _, s := range []string{
+		"503 Service Unavailable", "user not found", "project does not exist", "Application Default Credentials not found",
+		"goroutine 1 [running]:", "at 2026-12-08 18:04:20 (v1.22.3, go1.26.0)", "invalid value for team: must be a key",
+		"the access token is missing the read scope", "[security_exception] action [indices:admin/get] is unauthorized",
+		"Entity not found: Project - Could not find referenced Project.",
+		"cmd.newIssueListCmd.func1(0x140001a2c08, {0x1400019e1e0, 0x0, 0x2})",
+	} {
+		if got := Scrub(s, allowed); got != s {
+			t.Errorf("Scrub(%q) = %q; want it unchanged", s, got)
+		}
+	}
+}
+
+func TestMaskArgsValuesAndScrubValues(t *testing.T) {
+	isCmd := func(w string, depth int) bool { return w == "job" || w == "get" }
+	takes := func(f string) bool { return f == "folder" }
+	masked, values := MaskArgsValues("x", []string{"job", "get", "acme-prod/deploy-api", "--folder", "Payments", "--tag=blue-team"}, isCmd, takes)
+	if masked != "x job get <value> --folder <value> --tag=<value>" {
+		t.Fatalf("masked = %s", masked)
+	}
+	got := ScrubValues("job acme-prod/deploy-api not found; deploy-api has no folder payments (blue-team)", values)
+	for _, leak := range []string{"acme-prod", "deploy-api", "payments", "blue-team"} {
+		if strings.Contains(strings.ToLower(got), leak) {
+			t.Errorf("ScrubValues kept %q: %s", leak, got)
+		}
+	}
+	if !strings.Contains(got, "not found") || !strings.Contains(got, "has no folder") {
+		t.Errorf("ScrubValues lost the message: %s", got)
+	}
+}
+
+func TestDisabledTurnsReportingOff(t *testing.T) {
+	c := Config{App: "my-cli", Repo: "o/x", Dir: t.TempDir()}
+	for _, env := range []string{"MY_CLI_NO_BUG_REPORTS", "NO_BUG_REPORTS"} {
+		t.Run(env, func(t *testing.T) {
+			t.Setenv(env, "1")
+			if off, by := Disabled(c.App); !off || by != env {
+				t.Fatalf("Disabled = %v %q", off, by)
+			}
+			RecordFailure(c, "x y", errors.New("boom"))
+			if _, err := os.Stat(failurePath(c)); err == nil {
+				t.Fatal("a failure was recorded while reporting is off")
+			}
+			if _, err := Submit(c, Report{Title: "t"}); err == nil || !strings.Contains(err.Error(), env) {
+				t.Fatalf("Submit while off: %v", err)
+			}
+		})
+	}
+	t.Setenv("NO_BUG_REPORTS", "0")
+	if off, _ := Disabled(c.App); off {
+		t.Fatal("NO_BUG_REPORTS=0 should leave reporting on")
+	}
+}
