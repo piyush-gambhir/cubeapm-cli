@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/url"
 	"os"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -77,7 +78,7 @@ func TestRecordAndReadLastFailureIsScrubbedAndPrivate(t *testing.T) {
 	if strings.Contains(f.Error, "bob@") || strings.Contains(f.Error, "ACME-9") || f.Command != "linear issue get <value>" {
 		t.Fatalf("failure = %+v", f)
 	}
-	if info, err := os.Stat(failurePath(c)); err != nil || info.Mode().Perm() != 0o600 {
+	if info, err := os.Stat(failurePath(c)); err != nil || (runtime.GOOS != "windows" && info.Mode().Perm() != 0o600) {
 		t.Fatalf("failure file perms: %v %v", info, err)
 	}
 }
