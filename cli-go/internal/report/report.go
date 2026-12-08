@@ -22,6 +22,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"sort"
 	"strings"
 	"time"
 )
@@ -83,7 +84,7 @@ func RecordFailure(c Config, command string, err error) {
 	f := Failure{
 		At:      time.Now().UTC().Format(time.RFC3339),
 		Command: command,
-		Error:   truncate(Scrub(ScrubValues(err.Error(), c.Values), c.AllowedHosts), maxErrorLen),
+		Error:   truncate(ScrubValues(Scrub(err.Error(), c.AllowedHosts), c.Values), maxErrorLen),
 		Version: c.Version,
 	}
 	data, jerr := json.MarshalIndent(f, "", "  ")
@@ -163,29 +164,65 @@ func MaskArgsValues(app string, args []string, isCommand func(word string, depth
 	return strings.Join(out, " "), values
 }
 
-// ScrubValues replaces every occurrence of the given values in s, and of
-// their parts when a value is a path or list (a/b, a,b, a:b), ignoring case.
-// Parts shorter than 3 characters are left alone.
+// ScrubValues replaces the given values in s, and their parts when a value is
+// a path or list (a/b, a,b, a:b, "a b"), as whole words, ignoring case.
+// Placeholders such as <url> are left alone. Parts shorter than 3 characters,
+// plain numbers (Scrub handles long ones) and format words such as json or
+// true are kept, since they are never private and keep errors readable.
 func ScrubValues(s string, values []string) string {
+	seen := map[string]bool{}
 	var parts []string
-	for _, v := range values {
-		parts = append(parts, v)
-		parts = append(parts, strings.FieldsFunc(v, func(r rune) bool { return strings.ContainsRune("/,:;= \t|", r) })...)
+	add := func(p string) {
+		p = strings.TrimSpace(p)
+		k := strings.ToLower(p)
+		if len(p) < 3 || seen[k] || plainValues[k] || strings.Trim(p, "0123456789.") == "" {
+			return
+		}
+		seen[k] = true
+		parts = append(parts, regexp.QuoteMeta(p))
 	}
-	// longest first, so "acme-prod/api" goes before "acme-prod"
-	for i := 1; i < len(parts); i++ {
-		for j := i; j > 0 && len(parts[j]) > len(parts[j-1]); j-- {
-			parts[j], parts[j-1] = parts[j-1], parts[j]
+	for _, v := range values {
+		add(v)
+		for _, p := range strings.FieldsFunc(v, func(r rune) bool { return strings.ContainsRune("/,:;= \t|", r) }) {
+			add(p)
 		}
 	}
-	for _, p := range parts {
-		if p = strings.TrimSpace(p); len(p) < 3 {
+	if len(parts) == 0 {
+		return s
+	}
+	// longest first, so "acme-prod/api" wins over "acme-prod"
+	sort.SliceStable(parts, func(i, j int) bool { return len(parts[i]) > len(parts[j]) })
+	re := regexp.MustCompile(`(?i)` + strings.Join(parts, "|"))
+	protected := rePlaceholder.FindAllStringIndex(s, -1)
+	isWord := func(b byte) bool { return b == '_' || b >= '0' && b <= '9' || b|0x20 >= 'a' && b|0x20 <= 'z' }
+	var b strings.Builder
+	last := 0
+	for _, m := range re.FindAllStringIndex(s, -1) {
+		if m[0] > 0 && isWord(s[m[0]-1]) && isWord(s[m[0]]) || m[1] < len(s) && isWord(s[m[1]]) && isWord(s[m[1]-1]) {
+			continue // part of a longer word
+		}
+		inside := false
+		for _, p := range protected {
+			if m[0] < p[1] && m[1] > p[0] {
+				inside = true
+				break
+			}
+		}
+		if inside {
 			continue
 		}
-		s = regexp.MustCompile(`(?i)`+regexp.QuoteMeta(p)).ReplaceAllString(s, "<value>")
+		b.WriteString(s[last:m[0]])
+		b.WriteString("<value>")
+		last = m[1]
 	}
-	return s
+	b.WriteString(s[last:])
+	return b.String()
 }
+
+// plainValues are flag values that say nothing about the user.
+var plainValues = map[string]bool{"json": true, "yaml": true, "yml": true, "table": true, "text": true, "csv": true,
+	"tsv": true, "wide": true, "raw": true, "true": true, "false": true, "yes": true, "asc": true, "desc": true,
+	"all": true, "none": true, "any": true, "open": true, "closed": true, "default": true}
 
 var (
 	reTokenPrefixed = regexp.MustCompile(`\b(?:lin_(?:api|oauth)|gh[pousr]|github_pat|glpat|xox[abprs]|sk|pk|rk|AKIA|ASIA|AIza|ya29)[-_.A-Za-z0-9]{8,}`)
@@ -207,6 +244,7 @@ var (
 	reUnicodeWord   = regexp.MustCompile(`[\p{L}\p{M}\p{N}]+`)
 	reHexAddr       = regexp.MustCompile(`^0x[0-9a-f]+$`)
 	reActionName    = regexp.MustCompile(`^\[[a-z_]+(?::[a-z_*]+(?:/[a-z_*]+)*)+\]$`)
+	rePlaceholder   = regexp.MustCompile(`<[A-Za-z][A-Za-z-]*>`)
 	reFlagName      = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]*$`)
 	reIssueKey      = regexp.MustCompile(`\b[A-Z][A-Z0-9]{1,9}-\d+\b`)
 	// reHost matches dotted names ending in a country code (any two letters) or a common generic
@@ -310,11 +348,11 @@ func Scrub(s string, allowedHosts []string) string {
 		// a name after a word such as "project" or "index": keep plain lowercase words
 		// ("user not found"), replace anything that looks like a name or slug
 		sub := reNamed.FindStringSubmatch(m)
-		name := sub[3]
+		name := strings.TrimRight(sub[3], ".:!?") // "site configured." ends a sentence
 		if strings.HasPrefix(name, "<") || !looksLikeName(name) {
 			return m
 		}
-		return sub[1] + sub[2] + "<name>"
+		return sub[1] + sub[2] + "<name>" + sub[3][len(name):]
 	})
 	s = reUnicodeWord.ReplaceAllStringFunc(s, func(w string) string {
 		for _, r := range w {

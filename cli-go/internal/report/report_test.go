@@ -146,6 +146,7 @@ func TestScrubKeepsOrdinaryErrorText(t *testing.T) {
 		"the access token is missing the read scope", "[security_exception] action [indices:admin/get] is unauthorized",
 		"Entity not found: Project - Could not find referenced Project.",
 		"cmd.newIssueListCmd.func1(0x140001a2c08, {0x1400019e1e0, 0x0, 0x2})",
+		"no Jira site configured. Run jira auth login",
 	} {
 		if got := Scrub(s, allowed); got != s {
 			t.Errorf("Scrub(%q) = %q; want it unchanged", s, got)
@@ -191,5 +192,24 @@ func TestDisabledTurnsReportingOff(t *testing.T) {
 	t.Setenv("NO_BUG_REPORTS", "0")
 	if off, _ := Disabled(c.App); off {
 		t.Fatal("NO_BUG_REPORTS=0 should leave reporting on")
+	}
+}
+
+func TestScrubValuesIsExactAndReadable(t *testing.T) {
+	values := []string{"value", "json", "100", "text", "Globex Rollout", "acme-prod/api"}
+	in := "issue value not found; output json, limit 100; project Globex Rollout; job acme-prod/api and acme-prod; valuejson globexy"
+	want := "issue <value> not found; output json, limit 100; project <value>; job <value> and <value>; valuejson globexy"
+	if got := ScrubValues(in, values); got != want {
+		t.Fatalf("got  %s\nwant %s", got, want)
+	}
+	// placeholders left by Scrub stay intact even when a value matches their name
+	if got := ScrubValues("see <url> and <text> for text", []string{"url", "text", "for"}); got != "see <url> and <text> <value> text" {
+		t.Fatalf("placeholders: %s", got)
+	}
+	// a value inside a URL: Scrub runs first, so the URL is replaced whole
+	c := Config{App: "x", Dir: t.TempDir(), Values: []string{"zorblax-payments"}}
+	RecordFailure(c, "x job get <value>", errors.New("GET http://jenkins.local/job/zorblax-payments/api: 404 for zorblax-payments"))
+	if f, _ := LastFailure(c); f.Error != "GET <url> 404 for <value>" {
+		t.Fatalf("recorded %q", f.Error)
 	}
 }
