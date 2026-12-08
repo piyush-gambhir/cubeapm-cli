@@ -20,11 +20,11 @@ jwt eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0
 host grafana.spyne.ai and db.prod.svc, file /Users/piyush/code/x.go, sha 0123456789abcdef0123
 secret-ish Zx9Qw8Er7Ty6Ui5Op4As3Df2Gh1Jk0LmNbVcXzAsDf
 phone +1 (415) 555-0123 or 14155550123, waba 102290129340398, account 987654321
-lookup cubeapm.globex.fr and proxy shop.initech.co.jp and es.umbrella.online`
+lookup cubeapm.globex.fr and proxy shop.initech.co.jp and es.umbrella.online, also api.hooli.zorb and wonka.invalid`
 	out := Scrub(in, allowed)
 	for _, leak := range []string{"acme", "jane", "10.2.3.4", "lin_oauth_", "lin_api_", "ghp_", "ENG-1234", "Customer",
 		"Payments", "0b1918be", "eyJhbGci", "spyne", "db.prod", "/Users/piyush/", "0123456789abcdef", "Zx9Qw8Er7",
-		"415", "14155550123", "102290129340398", "987654321", "globex", "initech", "umbrella"} {
+		"415", "14155550123", "102290129340398", "987654321", "globex", "initech", "umbrella", "hooli", "wonka"} {
 		if strings.Contains(out, leak) {
 			t.Errorf("scrubbed text still contains %q:\n%s", leak, out)
 		}
@@ -146,7 +146,7 @@ func TestScrubKeepsOrdinaryErrorText(t *testing.T) {
 		"the access token is missing the read scope", "[security_exception] action [indices:admin/get] is unauthorized",
 		"Entity not found: Project - Could not find referenced Project.",
 		"cmd.newIssueListCmd.func1(0x140001a2c08, {0x1400019e1e0, 0x0, 0x2})",
-		"no Jira site configured. Run jira auth login",
+		"no Jira site configured. Run jira auth login", "skipped_shards=3 skip_unavailable ghost pkill", "read ~/.config/x/app.config.yaml and go.mod",
 	} {
 		if got := Scrub(s, allowed); got != s {
 			t.Errorf("Scrub(%q) = %q; want it unchanged", s, got)
@@ -211,5 +211,15 @@ func TestScrubValuesIsExactAndReadable(t *testing.T) {
 	RecordFailure(c, "x job get <value>", errors.New("GET http://jenkins.local/job/zorblax-payments/api: 404 for zorblax-payments"))
 	if f, _ := LastFailure(c); f.Error != "GET <url> 404 for <value>" {
 		t.Fatalf("recorded %q", f.Error)
+	}
+}
+
+func TestScrubTokenPrefixesNeedSeparatorAndQueryKeepsShape(t *testing.T) {
+	out := Scrub("keys sk_live_51Habcdefghijkl sk-proj-abcdefghijklmnop ghp_abcdefghijklmnopqrstuvwxyz rk_test_abcdefghij", allowed)
+	if strings.Count(out, "<token>") != 4 {
+		t.Fatalf("tokens not all removed: %s", out)
+	}
+	if got := Scrub("query index=cube-latency&limit=20&service=x", allowed); got != "query index=<name>&limit=20&service=x" {
+		t.Fatalf("query: %s", got)
 	}
 }
