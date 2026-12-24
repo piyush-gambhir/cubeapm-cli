@@ -2,7 +2,7 @@ module github.com/piyush-gambhir/cubeapm-cli/cli-go
 
 go 1.27
 
-toolchain go1.27.4
+toolchain go1.27.5
 
 require (
 	github.com/gofrs/flock v0.13.2
