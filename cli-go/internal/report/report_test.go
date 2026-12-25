@@ -17,13 +17,13 @@ Authorization: Bearer lin_oauth_8f3a9c2b1d4e5f60718293a4b5c6d7e8
 api_key=lin_api_ZZZZZZZZZZZZZZZZZZZZZZZZZZZZ token: ghp_abcdefghijklmnopqrstuvwxyz123456
 issue ENG-1234 "Customer Acme churn risk" in team 'Payments' id 0b1918be-874a-49dd-85f7-081d8d051f0a
 jwt eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U
-host grafana.spyne.ai and db.prod.svc, file /Users/piyush/code/x.go, sha 0123456789abcdef0123
+host grafana.soylent.ai and db.prod.svc, file /Users/piyush/code/x.go, sha 0123456789abcdef0123
 secret-ish Zx9Qw8Er7Ty6Ui5Op4As3Df2Gh1Jk0LmNbVcXzAsDf
 phone +1 (415) 555-0123 or 14155550123, waba 102290129340398, account 987654321
 lookup cubeapm.globex.fr and proxy shop.initech.co.jp and es.umbrella.online, also api.hooli.zorb and wonka.invalid`
 	out := Scrub(in, allowed)
 	for _, leak := range []string{"acme", "jane", "10.2.3.4", "lin_oauth_", "lin_api_", "ghp_", "ENG-1234", "Customer",
-		"Payments", "0b1918be", "eyJhbGci", "spyne", "db.prod", "/Users/piyush/", "0123456789abcdef", "Zx9Qw8Er7",
+		"Payments", "0b1918be", "eyJhbGci", "soylent", "db.prod", "/Users/piyush/", "0123456789abcdef", "Zx9Qw8Er7",
 		"415", "14155550123", "102290129340398", "987654321", "globex", "initech", "umbrella", "hooli", "wonka"} {
 		if strings.Contains(out, leak) {
 			t.Errorf("scrubbed text still contains %q:\n%s", leak, out)
