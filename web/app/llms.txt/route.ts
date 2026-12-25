@@ -12,7 +12,7 @@ export async function GET() {
   const index = (await llms(source).index()).replace(/\]\((\/[^)]+)\)/g, (_match, path: string) => `](${siteUrl}${path})`);
   const llmsIndex = index.replace('\n\n', `\n\n> ${preamble}\n\n`);
   const related = getOtherSuiteProjects(site.repo)
-    .map(({ name, website }) => `- ${name}: ${website}`)
+    .map(({ name, href }) => `- ${name}: ${href}`)
     .join('\n');
 
   return new Response(

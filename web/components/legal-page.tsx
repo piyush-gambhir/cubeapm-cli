@@ -1,26 +1,30 @@
 import type { ReactNode } from 'react';
-import { FloatingHeader } from '@/components/floating-header';
 import { SiteFooter } from '@/components/site-footer';
+import { SiteHeader } from '@/components/site-header';
 
-interface LegalPageProps {
+export function LegalPage({
+  title,
+  intro,
+  effective = 'June 14, 2026',
+  children,
+}: {
   title: string;
-  lede: ReactNode;
+  effective?: string;
+  intro?: ReactNode;
   children: ReactNode;
-}
-
-export function LegalPage({ title, lede, children }: LegalPageProps) {
+}) {
   return (
-    <div className="marketing-shell route-shell">
-      <FloatingHeader />
-      <main className="legal-page">
-        <header className="legal-page__header">
-          <h1>{title}</h1>
-          <p className="legal-page__effective">Effective June 14, 2026</p>
-        </header>
-        <div className="legal-page__lede">{lede}</div>
-        <div className="legal-page__body">{children}</div>
+    <>
+      <SiteHeader />
+      <main className="wrap flex-1 py-14 sm:py-20">
+        <h1 className="text-4xl font-semibold tracking-[-0.03em] sm:text-5xl">{title}</h1>
+        <p className="mt-3 text-soft">Effective {effective}</p>
+        <div className="legal-body mt-10 max-w-[44rem]">
+          {intro ? <div>{intro}</div> : null}
+          {children}
+        </div>
       </main>
       <SiteFooter />
-    </div>
+    </>
   );
 }

@@ -14,7 +14,7 @@ export default function ContactPage() {
   return (
     <LegalPage
       title="Contact"
-      lede={
+      intro={
         <p>
           CubeAPM CLI is a free, open-source project maintained by{' '}
           <strong>Piyush Gambhir</strong>. Support is best-effort, here are the
