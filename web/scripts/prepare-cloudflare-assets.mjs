@@ -32,3 +32,8 @@ if (rules !== null) {
   await writeFile(path.join(destinationRoot, "_redirects"), prefixed.join("\n"));
   await rm(siteRedirects);
 }
+
+await writeFile(
+  path.join(destinationRoot, "_headers"),
+  `/${sitePath}/_next/static/*\n  Cache-Control: public, max-age=31536000, immutable\n`,
+);
