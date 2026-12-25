@@ -2,12 +2,12 @@
   "title": "Documentation",
   "pages": [
     "index",
+    "agents",
     "installation",
     "compatibility",
     "authentication",
     "quickstart",
     "output-formats",
-    "agents",
     "---Commands---",
     "...commands"
   ]

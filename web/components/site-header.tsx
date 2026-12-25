@@ -30,8 +30,8 @@ export function SiteHeader() {
           <Link href="/docs" className={textLink}>
             Docs
           </Link>
-          <Link href="/docs/commands" className={`${textLink} max-sm:hidden`}>
-            Commands
+          <Link href="/docs/agents" className={`${textLink} max-sm:hidden`}>
+            For agents
           </Link>
           <a href={`https://github.com/${site.repo}`} className={`${textLink} max-sm:hidden`}>
             GitHub

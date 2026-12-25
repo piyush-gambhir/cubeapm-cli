@@ -3,8 +3,7 @@ import { site } from './site';
 /** The words on the home page. */
 export const home = {
   lede:
-    'Go from a failing request to its trace, its logs and its metrics without leaving the terminal.',
-  platforms: 'For macOS and Linux.',
+    'Ask why something is slow. Your agent finds the request, follows its trace, reads the logs and tells you what broke.',
   installNote: 'This gets the latest release and puts it on your machine.',
   structuredDescription: site.description,
   keywords: [
@@ -15,7 +14,16 @@ export const home = {
     'terminal automation',
     'cubeapm automation',
   ],
-  coversIntro: 'Traces, metrics and logs, queried the same way.',
+  agent: {
+    service: 'CubeAPM',
+    skillPath: 'cubeapm/SKILL.md',
+    skillCommand: 'npx skills add piyush-gambhir/cubeapm-cli@cubeapm',
+    loginCommand: 'cubeapm login',
+    checkCommand: 'cubeapm traces services -o json',
+    resolveCommand: 'cubeapm commands resolve -- logs delete run \'service:checkout\'',
+    envPrefix: 'CUBEAPM',
+  },
+  coversIntro: 'Traces, metrics and logs, all asked for the same way.',
   areas: [
     {
       title: 'Traces',
@@ -45,7 +53,7 @@ export const home = {
   ],
   steps: [
     {
-      title: 'Connect',
+      title: 'Sign in',
       body: 'Enter your server address, and a login if it needs one.',
       command: 'cubeapm login',
     },
