@@ -14,7 +14,7 @@ export default function TermsPage() {
   return (
     <LegalPage
       title="Terms of Service"
-      lede={
+      intro={
         <p>
           By installing or using CubeAPM CLI (the <code>cubeapm</code>{' '}
           command-line tool), you agree to these terms.

@@ -1,27 +1,30 @@
 export interface SuiteProject {
   name: string;
-  website: string;
-  repository: string;
+  href: string;
+  about: string;
 }
 
-export const suite: readonly SuiteProject[] = [
-  'jira-cli',
-  'jenkins-cli',
-  'es-cli',
-  'grafana-cli',
-  'cubeapm-cli',
-  'nginxpm-cli',
-  'bing-webmaster-cli',
-  'gsc-cli',
-  'reckon',
-].map((name) => ({
+const project = (name: string, about: string): SuiteProject => ({
   name,
-  website: `https://projects.piyushgambhir.com/${name}`,
-  repository: `https://github.com/piyush-gambhir/${name}`,
-}));
+  href: `https://projects.piyushgambhir.com/${name}`,
+  about,
+});
 
-export function getOtherSuiteProjects(currentRepo: string): SuiteProject[] {
-  const currentName = currentRepo.split('/').at(-1)?.replace(/\.git$/, '');
+export const suite: readonly SuiteProject[] = [
+  project('jira-cli', 'Issues, sprints and boards in Jira'),
+  project('cubeapm-cli', 'Traces, metrics and logs in CubeAPM'),
+  project('es-cli', 'Searches, indices and clusters in Elasticsearch'),
+  project('grafana-cli', 'Dashboards, queries and alerts in Grafana'),
+  project('jenkins-cli', 'Jobs, builds and logs in Jenkins'),
+  project('nginxpm-cli', 'Hosts and certificates in Nginx Proxy Manager'),
+  project('bing-webmaster-cli', 'Search traffic and crawling in Bing'),
+  project('gsc-cli', 'Search traffic and indexing in Google'),
+  project('freshdesk-cli', 'Tickets and customers in Freshdesk'),
+  project('reckon', 'One place for agents to use all of your tools'),
+];
+
+export function getOtherSuiteProjects(currentSite: string): SuiteProject[] {
+  const currentName = currentSite.split('/').at(-1)?.replace(/\.git$/, '');
 
   return suite.filter(({ name }) => name !== currentName);
 }

@@ -14,7 +14,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy Policy"
-      lede={
+      intro={
         <p>
           CubeAPM CLI (the <code>cubeapm</code> command-line tool) is an
           open-source program that runs entirely on your own computer. It does{' '}

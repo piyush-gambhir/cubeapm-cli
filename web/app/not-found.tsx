@@ -1,40 +1,35 @@
-import Link from 'next/link';
 import type { Metadata } from 'next';
+import Link from 'next/link';
+import { SiteFooter } from '@/components/site-footer';
+import { SiteHeader } from '@/components/site-header';
 import { site } from '@/lib/site';
 
 export const metadata: Metadata = {
-  title: 'Command not found',
+  title: 'Page not found',
   description: `The requested ${site.name} page could not be found.`,
 };
 
 export default function NotFound() {
   return (
-    <main className="marketing-shell not-found-page">
-      <div className="not-found-page__inner">
-        <Link className="not-found-page__brand" href="/">
-          <span aria-hidden>&gt;_</span> {site.binary}
-        </Link>
-        <div className="not-found-page__status" aria-hidden="true">
-          404
-        </div>
-        <h1>Command not found.</h1>
-        <div className="not-found-page__terminal" role="status">
-          <p>
-            <span aria-hidden>$</span> {site.binary} open requested-page
-          </p>
-          <p>
-            <span aria-hidden>&gt;</span> No matching route. Try a known command.
-          </p>
-        </div>
-        <div className="not-found-page__actions">
-          <Link className="not-found-page__link is-primary" href="/">
-            Return home
+    <>
+      <SiteHeader />
+      <main className="wrap flex flex-1 flex-col justify-center py-24">
+        <h1 className="text-4xl font-semibold tracking-[-0.03em] sm:text-5xl">
+          Page not found
+        </h1>
+        <p className="mt-4 max-w-[34rem] text-lg text-soft">
+          This address doesn’t match any page. Try the{' '}
+          <Link href="/docs" className="text-link">
+            docs
+          </Link>{' '}
+          or go back to the{' '}
+          <Link href="/" className="text-link">
+            home page
           </Link>
-          <Link className="not-found-page__link" href="/docs">
-            Read the docs
-          </Link>
-        </div>
-      </div>
-    </main>
+          .
+        </p>
+      </main>
+      <SiteFooter />
+    </>
   );
 }

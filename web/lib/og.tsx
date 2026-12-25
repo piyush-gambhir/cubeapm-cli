@@ -3,37 +3,22 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { site } from '@/lib/site';
 
-const OG_WIDTH = 1200;
-const OG_HEIGHT = 630;
-
-const fontBuffer = async (...fontPath: string[]) => {
-  const data = await readFile(join(process.cwd(), 'node_modules', ...fontPath));
+const font = async (family: string, weight: number) => {
+  const data = await readFile(
+    join(
+      process.cwd(),
+      `node_modules/@fontsource/${family}/files/${family}-latin-${weight}-normal.woff`,
+    ),
+  );
   return data.buffer.slice(
     data.byteOffset,
     data.byteOffset + data.byteLength,
   ) as ArrayBuffer;
 };
 
-const displayFont = fontBuffer(
-  '@fontsource',
-  'inter',
-  'files',
-  'inter-latin-400-normal.woff',
-);
-const monoFont = fontBuffer(
-  '@fontsource',
-  'jetbrains-mono',
-  'files',
-  'jetbrains-mono-latin-500-normal.woff',
-);
-
-const accent = site.accentHex ?? '#f3f4f1';
-
-const ink = '#f3f4f1';
-const dim = '#b6b8b3';
-const muted = '#7f827b';
-const surface = '#131412';
-const raised = '#1e201b';
+const regular = font('instrument-sans', 400);
+const semibold = font('instrument-sans', 600);
+const mono = font('jetbrains-mono', 500);
 
 function clamp(value: string, limit: number) {
   const text = value.trim();
@@ -49,16 +34,12 @@ function clamp(value: string, limit: number) {
 export interface SocialCardOptions {
   title: string;
   description?: string;
+  /** Shown on the terminal strip along the bottom. */
   context: string;
 }
 
-export async function socialCard({
-  title,
-  description,
-  context,
-}: SocialCardOptions) {
-  const body = clamp(description?.trim() || site.description, 155);
-  const [display, mono] = await Promise.all([displayFont, monoFont]);
+export async function socialCard({ title, description, context }: SocialCardOptions) {
+  const body = clamp(description?.trim() || site.description, 140);
 
   return new ImageResponse(
     (
@@ -69,51 +50,42 @@ export async function socialCard({
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
-          padding: '68px 76px',
-          color: ink,
-          background: surface,
-          fontFamily: 'Inter',
+          padding: 64,
+          color: '#101214',
+          background: site.accentHex,
+          fontFamily: 'Instrument Sans',
         }}
       >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            fontFamily: 'JetBrains Mono',
-            fontSize: 24,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <span style={{ color: accent }}>&gt;_</span>
-            <span>{site.binary}</span>
-          </div>
-          <span style={{ color: muted }}>{context}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, fontSize: 30, fontWeight: 600 }}>
+          <svg width="44" height="44" viewBox="0 0 32 32">
+            <rect width="32" height="32" rx="7" fill="#17191c" />
+            <path
+              d="M8.5 10.5 15 16l-6.5 5.5"
+              fill="none"
+              stroke={site.accentHex}
+              strokeWidth="3"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <rect x="17.5" y="20" width="7" height="3" rx="1.5" fill={site.accentHex} />
+          </svg>
+          {site.name}
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 26 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
           <div
             style={{
               display: 'flex',
-              maxWidth: 990,
-              fontSize: 84,
-              lineHeight: 0.96,
-              letterSpacing: '-0.045em',
+              maxWidth: 1000,
+              fontSize: 82,
+              fontWeight: 600,
+              lineHeight: 1.02,
+              letterSpacing: '-0.04em',
             }}
           >
             {clamp(title, 60)}
           </div>
-          <div
-            style={{
-              display: 'flex',
-              maxWidth: 900,
-              color: dim,
-              fontFamily: 'JetBrains Mono',
-              fontSize: 25,
-              lineHeight: 1.35,
-              letterSpacing: '-0.01em',
-            }}
-          >
+          <div style={{ display: 'flex', maxWidth: 920, fontSize: 29, lineHeight: 1.35 }}>
             {body}
           </div>
         </div>
@@ -121,37 +93,27 @@ export async function socialCard({
         <div
           style={{
             display: 'flex',
-            alignSelf: 'flex-start',
-            alignItems: 'center',
-            gap: 14,
-            padding: '22px 26px',
-            borderRadius: 8,
-            background: raised,
-            color: dim,
+            gap: 16,
+            padding: '24px 28px',
+            borderRadius: 14,
+            background: '#17191c',
+            color: '#e6e8ea',
             fontFamily: 'JetBrains Mono',
-            fontSize: 23,
+            fontSize: 25,
           }}
         >
-          <span style={{ color: accent }}>$</span>
-          <span>{site.binary} --help</span>
-          <span
-            style={{
-              display: 'flex',
-              width: 12,
-              height: 24,
-              marginLeft: 2,
-              background: accent,
-            }}
-          />
+          <span style={{ color: site.accentHex }}>$</span>
+          <span>{context}</span>
         </div>
       </div>
     ),
     {
-      width: OG_WIDTH,
-      height: OG_HEIGHT,
+      width: 1200,
+      height: 630,
       fonts: [
-        { name: 'Inter', data: display, weight: 400, style: 'normal' },
-        { name: 'JetBrains Mono', data: mono, weight: 500, style: 'normal' },
+        { name: 'Instrument Sans', data: await regular, weight: 400, style: 'normal' },
+        { name: 'Instrument Sans', data: await semibold, weight: 600, style: 'normal' },
+        { name: 'JetBrains Mono', data: await mono, weight: 500, style: 'normal' },
       ],
     },
   );
