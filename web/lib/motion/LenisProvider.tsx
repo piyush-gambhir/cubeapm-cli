@@ -2,7 +2,6 @@
 
 import Lenis from 'lenis';
 import { type ReactNode, useEffect } from 'react';
-import { ScrollTrigger } from './gsap';
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
@@ -14,7 +13,6 @@ export function LenisProvider({ children }: { children: ReactNode }) {
 
     const destroyLenis = () => {
       if (!lenis) return;
-      lenis.off('scroll', ScrollTrigger.update);
       lenis.destroy();
       lenis = null;
     };
@@ -34,8 +32,6 @@ export function LenisProvider({ children }: { children: ReactNode }) {
         wheelMultiplier: 1.25,
         prevent: (element) => Boolean(element.closest('.is--textarea:focus')),
       });
-      lenis.on('scroll', ScrollTrigger.update);
-      ScrollTrigger.refresh();
     };
 
     syncMotionPreference();
