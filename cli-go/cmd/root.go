@@ -59,10 +59,13 @@ var (
 	noticeOutput     io.Writer = os.Stderr
 )
 
-var rootCmd = &cobra.Command{
-	Use:   "cubeapm",
-	Short: "CubeAPM CLI - Interact with CubeAPM observability platform",
-	Long: `CubeAPM CLI provides a command-line interface for querying traces, metrics,
+var rootCmd = newRootCmd()
+
+func newRootCmd() *cobra.Command {
+	rootCmd := &cobra.Command{
+		Use:   "cubeapm",
+		Short: "CubeAPM CLI - Interact with CubeAPM observability platform",
+		Long: `CubeAPM CLI provides a command-line interface for querying traces, metrics,
 and logs from CubeAPM. It supports Jaeger-compatible traces, Prometheus-compatible
 metrics (PromQL), and VictoriaLogs-compatible logs (LogsQL) APIs.
 
@@ -101,62 +104,65 @@ Quick start:
 
 Full command reference (for agents/LLMs): https://github.com/piyush-gambhir/cubeapm-cli/blob/main/docs/llms.txt
 Claude Code skill: https://github.com/piyush-gambhir/cubeapm-cli/blob/main/cubeapm/SKILL.md`,
-	SilenceUsage:  true,
-	SilenceErrors: true,
-	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
-		if v := os.Getenv("CUBEAPM_NO_INPUT"); v == "1" || v == "true" {
-			flagNoInput = true
-		}
-		cmdutil.NoInput = flagNoInput
-
-		if !cmd.Flags().Changed("quiet") {
-			if v := os.Getenv("CUBEAPM_QUIET"); v == "1" || v == "true" {
-				flagQuiet = true
+		SilenceUsage:  true,
+		SilenceErrors: true,
+		PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
+			if v := os.Getenv("CUBEAPM_NO_INPUT"); v == "1" || v == "true" {
+				flagNoInput = true
 			}
-		}
-		cmdutil.Quiet = flagQuiet
+			cmdutil.NoInput = flagNoInput
 
-		if updateNotifierEnabled(cmd) {
-			startUpdateCheck()
-		}
-
-		cmdName := cmd.Name()
-		parentName := ""
-		if cmd.Parent() != nil {
-			parentName = cmd.Parent().Name()
-		}
-
-		if cmdName == "version" || cmdName == "help" {
-			return nil
-		}
-		if cmd.Annotations["no-client"] == "true" {
-			// needs no login and no valid config (report-bug)
-			if err := loadConfigOnly(); err != nil {
-				format, perr := output.ParseFormat(flagOutput)
-				if perr != nil {
-					return perr
+			if !cmd.Flags().Changed("quiet") {
+				if v := os.Getenv("CUBEAPM_QUIET"); v == "1" || v == "true" {
+					flagQuiet = true
 				}
-				cmdutil.OutputFormat = format
 			}
-			return nil
-		}
-		if cmdName == "update" || parentName == "config" || parentName == "profiles" {
-			if err := loadConfigOnly(); err != nil {
+			cmdutil.Quiet = flagQuiet
+
+			if updateNotifierEnabled(cmd) {
+				startUpdateCheck()
+			}
+
+			cmdName := cmd.Name()
+			parentName := ""
+			if cmd.Parent() != nil {
+				parentName = cmd.Parent().Name()
+			}
+
+			if cmdName == "version" || cmdName == "help" {
+				return nil
+			}
+			if cmd.Annotations["no-client"] == "true" {
+				// needs no login and no valid config (report-bug)
+				if err := loadConfigOnly(); err != nil {
+					format, perr := output.ParseFormat(flagOutput)
+					if perr != nil {
+						return perr
+					}
+					cmdutil.OutputFormat = format
+				}
+				return nil
+			}
+			if cmdName == "update" || parentName == "config" || parentName == "profiles" {
+				if err := loadConfigOnly(); err != nil {
+					return err
+				}
+				if active, ok := cmdutil.AppConfig.Profiles[cmdutil.AppConfig.CurrentProfile]; ok && active.ReadOnly {
+					cmdutil.Resolved.ReadOnly = true
+				}
+			} else if err := setupClient(cmd); err != nil {
 				return err
 			}
-			if active, ok := cmdutil.AppConfig.Profiles[cmdutil.AppConfig.CurrentProfile]; ok && active.ReadOnly {
-				cmdutil.Resolved.ReadOnly = true
-			}
-		} else if err := setupClient(cmd); err != nil {
-			return err
-		}
 
-		return checkPermissions(cmd)
-	},
-	PersistentPostRunE: func(cmd *cobra.Command, args []string) error {
-		showUpdateNotice()
-		return nil
-	},
+			return checkPermissions(cmd)
+		},
+		PersistentPostRunE: func(cmd *cobra.Command, args []string) error {
+			showUpdateNotice()
+			return nil
+		},
+	}
+	configureRootCmd(rootCmd)
+	return rootCmd
 }
 
 func checkPermissions(cmd *cobra.Command) error {
@@ -333,7 +339,7 @@ func showUpdateNotice() {
 	update.Notify(noticeOutput, config.ConfigDir(), check.info, update.UpdateCommand(method), time.Now())
 }
 
-func init() {
+func configureRootCmd(rootCmd *cobra.Command) {
 	rootCmd.PersistentFlags().StringVarP(&flagOutput, "output", "o", "", "Output format: table, json, yaml")
 	rootCmd.PersistentFlags().StringVar(&flagProfile, "profile", "", "Config profile to use")
 	rootCmd.PersistentFlags().StringVar(&flagServer, "server", "", "CubeAPM server address")

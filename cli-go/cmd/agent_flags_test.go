@@ -3,7 +3,6 @@ package cmd
 import (
 	"bytes"
 	"fmt"
-	"os"
 	"strings"
 	"testing"
 
@@ -22,66 +21,6 @@ func TestNoInputBlocksLogin(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "no-input") {
 		t.Errorf("error message should mention --no-input, got: %v", err)
-	}
-}
-
-func TestNoInputEnvVar(t *testing.T) {
-	tests := []struct {
-		envValue string
-		want     bool
-	}{
-		{"1", true},
-		{"true", true},
-		{"0", false},
-		{"false", false},
-		{"", false},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.envValue, func(t *testing.T) {
-			if tt.envValue != "" {
-				os.Setenv("CUBEAPM_NO_INPUT", tt.envValue)
-				defer os.Unsetenv("CUBEAPM_NO_INPUT")
-			} else {
-				os.Unsetenv("CUBEAPM_NO_INPUT")
-			}
-
-			v := os.Getenv("CUBEAPM_NO_INPUT")
-			got := v == "1" || v == "true"
-			if got != tt.want {
-				t.Errorf("CUBEAPM_NO_INPUT=%q: got %v, want %v", tt.envValue, got, tt.want)
-			}
-		})
-	}
-}
-
-func TestQuietEnvVar(t *testing.T) {
-	tests := []struct {
-		envValue string
-		want     bool
-	}{
-		{"1", true},
-		{"true", true},
-		{"0", false},
-		{"false", false},
-		{"", false},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.envValue, func(t *testing.T) {
-			if tt.envValue != "" {
-				os.Setenv("CUBEAPM_QUIET", tt.envValue)
-				defer os.Unsetenv("CUBEAPM_QUIET")
-			} else {
-				os.Unsetenv("CUBEAPM_QUIET")
-			}
-
-			v := os.Getenv("CUBEAPM_QUIET")
-			got := v == "1" || v == "true"
-			if got != tt.want {
-				t.Errorf("CUBEAPM_QUIET=%q: got %v, want %v", tt.envValue, got, tt.want)
-			}
-		})
 	}
 }
 
