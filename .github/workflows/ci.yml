@@ -26,8 +26,54 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 1 }}
+
+      - name: Detect relevant changes
+        id: changes
+        working-directory: .
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          run_job() {
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            echo "running build: $1"
+            exit 0
+          }
+          if [[ "$EVENT_NAME" != "pull_request" ]]; then
+            run_job "non-pull_request event ($EVENT_NAME)"
+          fi
+          if ! git rev-parse --verify -q HEAD^1 >/dev/null || ! git rev-parse --verify -q HEAD^2 >/dev/null; then
+            run_job "PR merge parents unavailable (fail-open)"
+          fi
+          tmp="$(mktemp)"
+          trap 'rm -f "$tmp"' EXIT
+          if ! git diff --no-renames --name-only -z HEAD^1 HEAD > "$tmp"; then
+            run_job "git diff failed (fail-open)"
+          fi
+          files_count=0
+          while IFS= read -r -d '' f; do
+            files_count=$((files_count + 1))
+            case "$f" in
+              cli-go/*|docs/llms.txt|.github/*|Makefile)
+                run_job "matched relevant path: $f"
+                ;;
+              web/*|cli-mcp-server/*|docs/*|cubeapm/*|scripts/*|.agents/*|install.sh|LICENSE|.env.deploy.example|*.md)
+                ;;
+              *)
+                run_job "unknown path (fail-open): $f"
+                ;;
+            esac
+          done < "$tmp"
+          if [[ "$files_count" -eq 0 ]]; then
+            run_job "empty diff (fail-open)"
+          fi
+          echo "run=false" >> "$GITHUB_OUTPUT"
+          echo "skipping build: all $files_count changed file(s) outside Go CLI scope"
 
       - name: Set up Go
+        if: steps.changes.outputs.run == 'true'
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         id: go
         with:
@@ -35,6 +81,7 @@ jobs:
           cache: false
       - name: Restore Go build and module cache
         id: go-cache
+        if: steps.changes.outputs.run == 'true'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -45,12 +92,13 @@ jobs:
             go-ci-${{ runner.os }}-${{ runner.arch }}-go${{ steps.go.outputs.go-version }}-
       - name: Restore Go analysis tools cache
         id: go-tools-cache
+        if: steps.changes.outputs.run == 'true'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.go.outputs.GOPATH }}/ci-tools
           key: go-tools-${{ runner.os }}-${{ runner.arch }}-go${{ steps.go.outputs.go-version }}-staticcheck-v0.8.2-govulncheck-v1.10.0
       - name: Install Go analysis tools
-        if: steps.go-tools-cache.outputs.cache-hit != 'true'
+        if: steps.changes.outputs.run == 'true' && steps.go-tools-cache.outputs.cache-hit != 'true'
         env:
           GOBIN: ${{ steps.go.outputs.GOPATH }}/ci-tools
         run: |
@@ -59,42 +107,51 @@ jobs:
           go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
 
       - name: Download dependencies
+        if: steps.changes.outputs.run == 'true'
         run: go mod download
 
       - name: Check formatting
+        if: steps.changes.outputs.run == 'true'
         run: test -z "$(gofmt -l .)"
 
       - name: Vet
+        if: steps.changes.outputs.run == 'true'
         run: go vet ./...
 
       - name: Scan vulnerabilities
+        if: steps.changes.outputs.run == 'true'
         run: '"${{ steps.go.outputs.GOPATH }}/ci-tools/govulncheck" ./...'
 
       - name: Static analysis
+        if: steps.changes.outputs.run == 'true'
         run: '"${{ steps.go.outputs.GOPATH }}/ci-tools/staticcheck" -checks=all,-ST1000,-ST1003,-ST1005 ./...'
 
       - name: Build
+        if: steps.changes.outputs.run == 'true'
         run: go build -o cubeapm .
 
       - name: Test
-        run: go test ./... -v -race -count=1
+        if: steps.changes.outputs.run == 'true'
+        run: go test ./... -race -count=1
 
       - name: Verify source installation
+        if: steps.changes.outputs.run == 'true'
         run: |
           install_dir="$(mktemp -d)"
           make install "INSTALL_DIR=$install_dir"
           "$install_dir/cubeapm" version
 
       - name: Check command documentation
+        if: steps.changes.outputs.run == 'true'
         run: bash scripts/check-llms.sh
       - name: Save Go analysis tools cache
-        if: github.ref == 'refs/heads/main' && steps.go-tools-cache.outputs.cache-hit != 'true'
+        if: github.ref == 'refs/heads/main' && steps.changes.outputs.run == 'true' && steps.go-tools-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.go.outputs.GOPATH }}/ci-tools
           key: ${{ steps.go-tools-cache.outputs.cache-primary-key }}
       - name: Save Go build and module cache
-        if: github.ref == 'refs/heads/main' && steps.go-cache.outputs.cache-hit != 'true'
+        if: github.ref == 'refs/heads/main' && steps.changes.outputs.run == 'true' && steps.go-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -112,20 +169,90 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 1 }}
+
+      - name: Detect relevant changes
+        id: changes
+        working-directory: .
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          run_job() {
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            echo "running docs: $1"
+            exit 0
+          }
+          if [[ "$EVENT_NAME" != "pull_request" ]]; then
+            run_job "non-pull_request event ($EVENT_NAME)"
+          fi
+          if ! git rev-parse --verify -q HEAD^1 >/dev/null || ! git rev-parse --verify -q HEAD^2 >/dev/null; then
+            run_job "PR merge parents unavailable (fail-open)"
+          fi
+          tmp="$(mktemp)"
+          trap 'rm -f "$tmp"' EXIT
+          if ! git diff --no-renames --name-only -z HEAD^1 HEAD > "$tmp"; then
+            run_job "git diff failed (fail-open)"
+          fi
+          files_count=0
+          while IFS= read -r -d '' f; do
+            files_count=$((files_count + 1))
+            case "$f" in
+              web/*|.github/*)
+                run_job "matched relevant path: $f"
+                ;;
+              cli-go/*|cli-mcp-server/*|docs/*|cubeapm/*|scripts/*|.agents/*|install.sh|LICENSE|.env.deploy.example|*.md)
+                ;;
+              *)
+                run_job "unknown path (fail-open): $f"
+                ;;
+            esac
+          done < "$tmp"
+          if [[ "$files_count" -eq 0 ]]; then
+            run_job "empty diff (fail-open)"
+          fi
+          echo "run=false" >> "$GITHUB_OUTPUT"
+          echo "skipping docs: all $files_count changed file(s) outside web/ scope"
+
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.changes.outputs.run == 'true'
         with:
           package_json_file: web/package.json
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.changes.outputs.run == 'true'
         with:
           node-version: '26.15.1'
           cache: pnpm
           cache-dependency-path: web/pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm audit
-      - run: pnpm peers check
-      - run: pnpm types:check
-      - run: pnpm build:cloudflare
-      - run: pnpm test:search
+      - name: Restore Next.js build cache
+        id: next-cache
+        if: steps.changes.outputs.run == 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: web/.next/cache
+          key: next-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('web/pnpm-lock.yaml', 'web/package.json', 'web/next.config.*', 'web/source.config.*', 'web/tsconfig.json', 'web/postcss.config.mjs') }}-${{ hashFiles('web/app/**', 'web/components/**', 'web/lib/**', 'web/content/**', 'web/public/**') }}
+          restore-keys: |
+            next-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('web/pnpm-lock.yaml', 'web/package.json', 'web/next.config.*', 'web/source.config.*', 'web/tsconfig.json', 'web/postcss.config.mjs') }}-
+            next-${{ runner.os }}-${{ runner.arch }}-
+      - if: steps.changes.outputs.run == 'true'
+        run: pnpm install --frozen-lockfile
+      - if: steps.changes.outputs.run == 'true'
+        run: pnpm audit
+      - if: steps.changes.outputs.run == 'true'
+        run: pnpm peers check
+      - if: steps.changes.outputs.run == 'true'
+        run: pnpm types:check
+      - if: steps.changes.outputs.run == 'true'
+        run: pnpm build:cloudflare
+      - if: steps.changes.outputs.run == 'true'
+        run: pnpm test:search
+      - name: Save Next.js build cache
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.changes.outputs.run == 'true' && steps.next-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: web/.next/cache
+          key: ${{ steps.next-cache.outputs.cache-primary-key }}
 
   cli-mcp-server:
     runs-on: ubuntu-24.04-arm
@@ -137,11 +264,61 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 1 }}
+
+      - name: Detect relevant changes
+        id: changes
+        working-directory: .
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          run_job() {
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            echo "running cli-mcp-server: $1"
+            exit 0
+          }
+          if [[ "$EVENT_NAME" != "pull_request" ]]; then
+            run_job "non-pull_request event ($EVENT_NAME)"
+          fi
+          if ! git rev-parse --verify -q HEAD^1 >/dev/null || ! git rev-parse --verify -q HEAD^2 >/dev/null; then
+            run_job "PR merge parents unavailable (fail-open)"
+          fi
+          tmp="$(mktemp)"
+          trap 'rm -f "$tmp"' EXIT
+          if ! git diff --no-renames --name-only -z HEAD^1 HEAD > "$tmp"; then
+            run_job "git diff failed (fail-open)"
+          fi
+          files_count=0
+          while IFS= read -r -d '' f; do
+            files_count=$((files_count + 1))
+            case "$f" in
+              cli-mcp-server/*|.github/*)
+                run_job "matched relevant path: $f"
+                ;;
+              cli-go/*|web/*|docs/*|cubeapm/*|scripts/*|.agents/*|install.sh|LICENSE|.env.deploy.example|*.md)
+                ;;
+              *)
+                run_job "unknown path (fail-open): $f"
+                ;;
+            esac
+          done < "$tmp"
+          if [[ "$files_count" -eq 0 ]]; then
+            run_job "empty diff (fail-open)"
+          fi
+          echo "run=false" >> "$GITHUB_OUTPUT"
+          echo "skipping cli-mcp-server: all $files_count changed file(s) outside cli-mcp-server/ scope"
+
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.changes.outputs.run == 'true'
         with:
           node-version: '26.15.1'
           cache: npm
           cache-dependency-path: cli-mcp-server/package-lock.json
-      - run: npm ci
-      - run: npm audit
-      - run: npm test
+      - if: steps.changes.outputs.run == 'true'
+        run: npm ci
+      - if: steps.changes.outputs.run == 'true'
+        run: npm audit
+      - if: steps.changes.outputs.run == 'true'
+        run: npm test
