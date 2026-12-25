@@ -43,49 +43,32 @@ rate covers only the --window (default 2m) before that point. --to (or now)
 sets that point; --from and the length of --last have no effect.
 
 --host matches the group_name label ("HTTP " is prepended if missing). Without
---host the host is not inferred: it defaults to the hardcoded api.spyne.ai, so
-pass --host for any other deployment. --service keeps only client spans whose
-span_name contains the service name.
+--host, calls to every host are counted. --service keeps only client spans
+whose span_name contains the service name.
 
 Examples:
-  # Who's calling api.spyne.ai right now (rate over the last 2 minutes)?
-  cubeapm traces callers --host api.spyne.ai
+  # Who's calling api.example.com right now (rate over the last 2 minutes)?
+  cubeapm traces callers --host api.example.com
 
   # Biggest outbound callers at the end of an incident window
-  cubeapm traces callers --host api.spyne.ai --to 2026-04-19T13:50:00Z
+  cubeapm traces callers --host api.example.com --to 2026-04-19T13:50:00Z
 
   # Top 20 callers with a 5-minute rate window
-  cubeapm traces callers --host api.spyne.ai --window 5m --topk 20
+  cubeapm traces callers --host api.example.com --window 5m --topk 20
 
-  # Callers of a specific service (host defaults to api.spyne.ai)
-  cubeapm traces callers --service MEDIA-SERVICE`,
+  # Callers of a specific service (any host)
+  cubeapm traces callers --service checkout`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if host == "" && service == "" {
 				return fmt.Errorf("specify either --host or --service")
-			}
-			groupName := host
-			if groupName == "" {
-				groupName = "api.spyne.ai"
-			}
-			if !strings.HasPrefix(groupName, "HTTP ") {
-				groupName = "HTTP " + groupName
 			}
 
 			start, end, err := timeflag.ResolveTimeRange(from, to, last)
 			if err != nil {
 				return err
 			}
-			selector := fmt.Sprintf(
-				`topk(%d, sum by (service) (rate(cube_apm_latency_count{group_name=%q,span_kind="client"}[%s])))`,
-				topk, groupName, window,
-			)
-			if service != "" {
-				selector = fmt.Sprintf(
-					`topk(%d, sum by (service) (rate(cube_apm_latency_count{group_name=%q,span_kind="client",span_name=~".*%s.*"}[%s])))`,
-					topk, groupName, regexSafe(service), window,
-				)
-			}
+			selector := callersQuery(host, service, window, topk)
 
 			_ = start
 
@@ -130,13 +113,29 @@ Examples:
 		},
 	}
 
-	cmd.Flags().StringVar(&host, "host", "", `Target host (matches the "group_name" label, e.g. "api.spyne.ai")`)
+	cmd.Flags().StringVar(&host, "host", "", `Target host (matches the "group_name" label, e.g. "api.example.com")`)
 	cmd.Flags().StringVar(&service, "service", "", "Filter to callers of this target service")
 	cmd.Flags().StringVar(&window, "window", "2m", "Rate window (e.g. 2m, 5m). Shorter windows are more responsive but noisier.")
 	cmd.Flags().IntVar(&topk, "topk", 10, "Maximum number of callers to return")
 	timeflag.AddTimeFlags(cmd, &from, &to, &last)
 
 	return cmd
+}
+
+// callersQuery builds the PromQL query. Without a host it matches calls to
+// every host; without a service it matches every span name.
+func callersQuery(host, service, window string, topk int) string {
+	matchers := `span_kind="client"`
+	if host != "" {
+		if !strings.HasPrefix(host, "HTTP ") {
+			host = "HTTP " + host
+		}
+		matchers = fmt.Sprintf("group_name=%q,%s", host, matchers)
+	}
+	if service != "" {
+		matchers += fmt.Sprintf(`,span_name=~".*%s.*"`, regexSafe(service))
+	}
+	return fmt.Sprintf(`topk(%d, sum by (service) (rate(cube_apm_latency_count{%s}[%s])))`, topk, matchers, window)
 }
 
 func regexSafe(s string) string {
