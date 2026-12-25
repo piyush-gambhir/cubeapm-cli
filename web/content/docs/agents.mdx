@@ -7,6 +7,24 @@ CubeAPM CLI includes global controls for coding agents, CI jobs, and scripts.
 These controls work with Claude Code, OpenAI Codex, Cursor, or any coding agent
 or agent harness that can run shell commands.
 
+## Hand it to your agent
+
+Send your agent this message:
+
+```text
+Set up CubeAPM CLI for me. Read https://projects.piyushgambhir.com/cubeapm-cli/llms.txt and follow the steps there. Check with me before you change anything in CubeAPM.
+```
+
+[`llms.txt`](https://projects.piyushgambhir.com/cubeapm-cli/llms.txt) tells it how to install the tool, what to
+ask you to do, and which rules to follow. Signing in stays with you: run `cubeapm login` yourself, so
+no password or key passes through the conversation.
+
+To teach an agent the commands without the rest, add the skill:
+
+```bash
+npx skills add piyush-gambhir/cubeapm-cli@cubeapm
+```
+
 ## Machine-readable output
 
 - Use `-o json` for data that will be parsed.

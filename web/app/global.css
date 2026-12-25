@@ -154,13 +154,9 @@
     color: #ff9d8a;
   }
 
-  /* Played only after someone picks a task, never on first load. */
-  .term-typed {
-    animation: term-type 260ms steps(24, end) both;
-  }
-
-  .term-shown {
-    animation: term-show 160ms 260ms ease-out both;
+  /* Played only after someone picks a request, never on first load. */
+  .session-playing .session-part {
+    animation: session-show 200ms ease-out both;
   }
 
   .legal-body {
@@ -237,24 +233,14 @@ figure.shiki > div:first-child:has(button) + div {
   margin-right: 2.5rem;
 }
 
-@keyframes term-type {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0);
-  }
-}
-
-@keyframes term-show {
+@keyframes session-show {
   from {
     opacity: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .term-typed,
-  .term-shown {
+  .session-playing .session-part {
     animation: none;
   }
 }
