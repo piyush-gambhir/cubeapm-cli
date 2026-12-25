@@ -23,7 +23,7 @@ phone +1 (415) 555-0123 or 14155550123, waba 102290129340398, account 987654321
 lookup cubeapm.globex.fr and proxy shop.initech.co.jp and es.umbrella.online, also api.hooli.zorb and wonka.invalid`
 	out := Scrub(in, allowed)
 	for _, leak := range []string{"acme", "jane", "10.2.3.4", "lin_oauth_", "lin_api_", "ghp_", "ENG-1234", "Customer",
-		"Payments", "0b1918be", "eyJhbGci", "acme", "db.prod", "/Users/piyush/", "0123456789abcdef", "Zx9Qw8Er7",
+		"Payments", "0b1918be", "eyJhbGci", "soylent", "db.prod", "/Users/piyush/", "0123456789abcdef", "Zx9Qw8Er7",
 		"415", "14155550123", "102290129340398", "987654321", "globex", "initech", "umbrella", "hooli", "wonka"} {
 		if strings.Contains(out, leak) {
 			t.Errorf("scrubbed text still contains %q:\n%s", leak, out)

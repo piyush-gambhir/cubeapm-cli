@@ -55,7 +55,7 @@ Examples:
   cubeapm logs status
 
   # Same, but for a specific service
-  cubeapm logs status --query 'service.name:MEDIA-SERVICE'
+  cubeapm logs status --query 'service.name:checkout'
 
   # Look further back (60 days)
   cubeapm logs status --lookback 60

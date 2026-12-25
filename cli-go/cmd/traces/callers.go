@@ -43,9 +43,8 @@ rate covers only the --window (default 2m) before that point. --to (or now)
 sets that point; --from and the length of --last have no effect.
 
 --host matches the group_name label ("HTTP " is prepended if missing). Without
---host the host is not inferred: it defaults to the hardcoded api.example.com, so
-pass --host for any other deployment. --service keeps only client spans whose
-span_name contains the service name.
+--host, calls to every host are counted. --service keeps only client spans
+whose span_name contains the service name.
 
 Examples:
   # Who's calling api.example.com right now (rate over the last 2 minutes)?
@@ -57,35 +56,19 @@ Examples:
   # Top 20 callers with a 5-minute rate window
   cubeapm traces callers --host api.example.com --window 5m --topk 20
 
-  # Callers of a specific service (host defaults to api.example.com)
-  cubeapm traces callers --service MEDIA-SERVICE`,
+  # Callers of a specific service (any host)
+  cubeapm traces callers --service checkout`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if host == "" && service == "" {
 				return fmt.Errorf("specify either --host or --service")
-			}
-			groupName := host
-			if groupName == "" {
-				groupName = "api.example.com"
-			}
-			if !strings.HasPrefix(groupName, "HTTP ") {
-				groupName = "HTTP " + groupName
 			}
 
 			start, end, err := timeflag.ResolveTimeRange(from, to, last)
 			if err != nil {
 				return err
 			}
-			selector := fmt.Sprintf(
-				`topk(%d, sum by (service) (rate(cube_apm_latency_count{group_name=%q,span_kind="client"}[%s])))`,
-				topk, groupName, window,
-			)
-			if service != "" {
-				selector = fmt.Sprintf(
-					`topk(%d, sum by (service) (rate(cube_apm_latency_count{group_name=%q,span_kind="client",span_name=~".*%s.*"}[%s])))`,
-					topk, groupName, regexSafe(service), window,
-				)
-			}
+			selector := callersQuery(host, service, window, topk)
 
 			_ = start
 
@@ -137,6 +120,22 @@ Examples:
 	timeflag.AddTimeFlags(cmd, &from, &to, &last)
 
 	return cmd
+}
+
+// callersQuery builds the PromQL query. Without a host it matches calls to
+// every host; without a service it matches every span name.
+func callersQuery(host, service, window string, topk int) string {
+	matchers := `span_kind="client"`
+	if host != "" {
+		if !strings.HasPrefix(host, "HTTP ") {
+			host = "HTTP " + host
+		}
+		matchers = fmt.Sprintf("group_name=%q,%s", host, matchers)
+	}
+	if service != "" {
+		matchers += fmt.Sprintf(`,span_name=~".*%s.*"`, regexSafe(service))
+	}
+	return fmt.Sprintf(`topk(%d, sum by (service) (rate(cube_apm_latency_count{%s}[%s])))`, topk, matchers, window)
 }
 
 func regexSafe(s string) string {

@@ -295,7 +295,7 @@ At least one of `--host` or `--service` is required.
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
-| `--host` | string | | Target host, matched against the `group_name` label (`HTTP ` is prepended if missing). If omitted, the host defaults to `api.example.com` |
+| `--host` | string | | Target host, matched against the `group_name` label (`HTTP ` is prepended if missing). If omitted, calls to every host are counted |
 | `--service` | string | | Keep only client spans whose `span_name` contains this service name |
 | `--window` | string | `2m` | PromQL rate window |
 | `--topk` | int | `10` | Maximum number of callers to return |
@@ -310,7 +310,7 @@ The query is evaluated at a single instant (the end of the time range, `now` by 
 ```bash
 cubeapm traces callers --host api.example.com --last 1h
 cubeapm traces callers --host api.example.com --to 2026-04-19T13:50:00Z --window 5m --topk 20 -o json
-cubeapm traces callers --host api.example.com --service MEDIA-SERVICE
+cubeapm traces callers --host api.example.com --service checkout
 ```
 
 ---

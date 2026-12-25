@@ -399,7 +399,7 @@ Runs one instant PromQL query, `topk(<topk>, sum by (service) (rate(cube_apm_lat
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
-| `--host` | string | | Target host, matched against the `group_name` label (`HTTP ` is prepended if missing). If omitted, the host defaults to the hardcoded `api.example.com` |
+| `--host` | string | | Target host, matched against the `group_name` label (`HTTP ` is prepended if missing). If omitted, calls to every host are counted |
 | `--service` | string | | Keep only client spans whose `span_name` contains this service name |
 | `--window` | string | `2m` | PromQL rate window |
 | `--topk` | int | `10` | Maximum number of callers to return |

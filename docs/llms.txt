@@ -359,7 +359,7 @@ Rank the services making outbound HTTP calls to a host (or reaching a target ser
 
 Flags:
 - `--host <host>`, target host, matched against the `group_name` label (e.g. `api.example.com`). Either `--host` or `--service` is required.
-- `--service <name>`, keep only client spans whose `span_name` contains this service name. Without `--host`, the host is not inferred: it defaults to the hardcoded `api.example.com`, so pass `--host` for any other deployment
+- `--service <name>`, keep only client spans whose `span_name` contains this service name. Without `--host`, calls to every host are counted
 - `--window <dur>`, rate window (default `2m`; shorter = more responsive but noisier)
 - `--topk <n>`, max callers to return (default `10`)
 - `--from` / `--to` / `--last`, the query evaluates once at the end of the range (`--to`, else now), so the rate covers only `--window` before that point; `--from` and the length of `--last` have no effect
@@ -524,12 +524,12 @@ cubeapm logs status [flags]
 Probe effective log retention (CubeAPM does not expose it directly). Samples 24h buckets over the lookback window and reports the oldest/newest non-empty buckets, approximate retention hours, and a note when retention looks shorter than the lookback. JSON fields: `query`, `lookbackDays`, `hasLogs`, `earliestNonZeroBucket`, `latestNonZeroBucket`, `retentionHours`, `nonEmptyDays`, `note`.
 
 Flags:
-- `--query <logsql>`, query to probe (default `*`; e.g. `service.name:MEDIA-SERVICE`)
+- `--query <logsql>`, query to probe (default `*`; e.g. `service.name:checkout`)
 - `--lookback <days>`, lookback window in days (default `30`)
 
 ```bash
 cubeapm logs status
-cubeapm logs status --query 'service.name:MEDIA-SERVICE' --lookback 60 -o json
+cubeapm logs status --query 'service.name:checkout' --lookback 60 -o json
 ```
 
 #### logs stats
@@ -930,7 +930,7 @@ cubeapm logs streams --last 1h -o json
 ### Confirm logs still exist for an old incident window
 
 ```bash
-cubeapm logs status --query 'service.name:MEDIA-SERVICE' --lookback 60 -o json | jq '.retentionHours, .earliestNonZeroBucket'
+cubeapm logs status --query 'service.name:checkout' --lookback 60 -o json | jq '.retentionHours, .earliestNonZeroBucket'
 ```
 
 ### Extract structured fields with jq
