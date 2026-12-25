@@ -1,34 +1,58 @@
 {
-  "tasks": [
-    {
-      "label": "See why a request was slow",
-      "command": "cubeapm traces get 4f1c9a7e2b6d8035",
-      "output": "TRACE: 4f1c9a7e2b6d8035 (8 spans, 2.41s)\n\nSERVICE         OPERATION           DURATION  STATUS\ncheckout        POST /checkout      2.41s     ERROR\n├─ cart         GET /cart           38.2ms    OK\n│  └─ postgres  SELECT cart_items   21.7ms    OK\n├─ inventory    POST /reservations  61.5ms    OK\n│  └─ postgres  UPDATE stock        34.9ms    OK\n└─ payments     POST /charges       2.29s     ERROR\n   ├─ postgres  INSERT charges      7.8ms     OK\n   └─ payments  POST card gateway   2.00s     ERROR"
-    },
-    {
-      "label": "Find failed requests",
-      "command": "cubeapm traces search --service checkout --status error --last 1h",
-      "output": "TRACE_ID          SERVICE   OPERATION               DURATION  STATUS  TIMESTAMP\n4f1c9a7e2b6d8035  checkout  POST /checkout          2.41s     ERROR   2026-12-18T09:41:07Z\nb82e05d1c97f4a36  checkout  POST /checkout          2.38s     ERROR   2026-12-18T09:38:52Z\n19d7f3a06ce58b42  checkout  POST /checkout/confirm  845.3ms   ERROR   2026-12-18T09:33:20Z\nc5a04e9b7d21f683  checkout  POST /checkout          2.40s     ERROR   2026-12-18T09:27:45Z\n7e63b8f2104dca95  checkout  GET /checkout/shipping  312.7ms   ERROR   2026-12-18T09:12:09Z"
-    },
-    {
-      "label": "Search the logs",
-      "command": "cubeapm logs query 'timeout' --service checkout --last 1h",
-      "output": "TIMESTAMP                 STREAM                MESSAGE\n2026-12-18T09:41:09.412Z  {service=\"checkout\"}  payment timeout after 2s, order 10482\n2026-12-18T09:38:54.380Z  {service=\"checkout\"}  payment timeout after 2s, order 10479\n2026-12-18T09:27:47.397Z  {service=\"checkout\"}  payment timeout after 2s, order 10466\n2026-12-18T09:12:09.312Z  {service=\"checkout\"}  shipping quote timeout, using flat rate"
-    },
-    {
-      "label": "Check traffic by service",
-      "command": "cubeapm metrics query 'sum by (service) (rate(http_requests_total[5m]))'",
-      "output": "METRIC                 VALUE   TIMESTAMP\n{service=\"cart\"}       86.42   2026-12-18T09:45:00Z\n{service=\"checkout\"}   24.18   2026-12-18T09:45:00Z\n{service=\"inventory\"}  31.07   2026-12-18T09:45:00Z\n{service=\"payments\"}   23.96   2026-12-18T09:45:00Z\n{service=\"search\"}     142.55  2026-12-18T09:45:00Z"
-    }
-  ],
-  "formats": {
-    "command": "cubeapm traces search --service checkout --status error --limit 2",
-    "table": "TRACE_ID          SERVICE   OPERATION       DURATION  STATUS  TIMESTAMP\n4f1c9a7e2b6d8035  checkout  POST /checkout  2.41s     ERROR   2026-12-18T09:41:07Z\nb82e05d1c97f4a36  checkout  POST /checkout  2.38s     ERROR   2026-12-18T09:38:52Z",
-    "json": "[\n  {\n    \"DURATION\": \"2.41s\",\n    \"OPERATION\": \"POST /checkout\",\n    \"SERVICE\": \"checkout\",\n    \"STATUS\": \"ERROR\",\n    \"TIMESTAMP\": \"2026-12-18T09:41:07Z\",\n    \"TRACE_ID\": \"4f1c9a7e2b6d8035\"\n  },\n  {\n    \"DURATION\": \"2.38s\",\n    \"OPERATION\": \"POST /checkout\",\n    \"SERVICE\": \"checkout\",\n    \"STATUS\": \"ERROR\",\n    \"TIMESTAMP\": \"2026-12-18T09:38:52Z\",\n    \"TRACE_ID\": \"b82e05d1c97f4a36\"\n  }\n]",
-    "yaml": "- DURATION: 2.41s\n  OPERATION: POST /checkout\n  SERVICE: checkout\n  STATUS: ERROR\n  TIMESTAMP: \"2026-12-18T09:41:07Z\"\n  TRACE_ID: 4f1c9a7e2b6d8035\n- DURATION: 2.38s\n  OPERATION: POST /checkout\n  SERVICE: checkout\n  STATUS: ERROR\n  TIMESTAMP: \"2026-12-18T09:38:52Z\"\n  TRACE_ID: b82e05d1c97f4a36"
-  },
   "refused": {
     "command": "cubeapm --read-only logs delete run 'service:checkout'",
     "output": "Error: command 'cubeapm logs delete run' is blocked in read-only mode; to permit writes, drop --read-only, unset CUBEAPM_READ_ONLY, and remove read_only from the profile"
+  },
+  "sessions": [
+    {
+      "ask": "Why is checkout so slow?",
+      "steps": [
+        {
+          "command": "cubeapm traces search --service checkout --status error --last 1h --limit 2 -o json | jq -c '.[] | {TRACE_ID, DURATION}'",
+          "output": "{\"TRACE_ID\":\"4f1c9a7e2b6d8035\",\"DURATION\":\"2.41s\"}\n{\"TRACE_ID\":\"b82e05d1c97f4a36\",\"DURATION\":\"2.38s\"}"
+        },
+        {
+          "command": "cubeapm traces get 4f1c9a7e2b6d8035",
+          "output": "TRACE: 4f1c9a7e2b6d8035 (8 spans, 2.41s)\n\nSERVICE         OPERATION           DURATION  STATUS\ncheckout        POST /checkout      2.41s     ERROR\n├─ cart         GET /cart           38.2ms    OK\n│  └─ postgres  SELECT cart_items   21.7ms    OK\n├─ inventory    POST /reservations  61.5ms    OK\n│  └─ postgres  UPDATE stock        34.9ms    OK\n└─ payments     POST /charges       2.29s     ERROR\n   ├─ postgres  INSERT charges      7.8ms     OK\n   └─ payments  POST card gateway   2.00s     ERROR"
+        }
+      ],
+      "answer": "The card gateway. It hangs for two seconds and then the payment fails. The rest of checkout is quick."
+    },
+    {
+      "ask": "Which orders were affected?",
+      "steps": [
+        {
+          "command": "cubeapm logs query 'payment timeout' --service checkout --last 1h -o json | jq -r '._msg'",
+          "output": "payment timeout after 2s, order 10482\npayment timeout after 2s, order 10479\npayment timeout after 2s, order 10466"
+        }
+      ],
+      "answer": "Three in the last hour: 10482, 10479 and 10466. All of them hit the same payment timeout."
+    },
+    {
+      "ask": "Which service is busiest right now?",
+      "steps": [
+        {
+          "command": "cubeapm metrics query 'sum by (service) (rate(http_requests_total[5m]))' -o json | jq -c '.data.result[] | [.metric.service, .value[1]]'",
+          "output": "[\"cart\",\"86.42\"]\n[\"checkout\",\"24.18\"]\n[\"inventory\",\"31.07\"]\n[\"payments\",\"23.96\"]\n[\"search\",\"142.55\"]"
+        }
+      ],
+      "answer": "Search, with about 143 requests a second. Cart is next with 86."
+    }
+  ],
+  "resolve": {
+    "command": "cubeapm commands resolve -- logs delete run 'service:checkout' | jq -c '{command, effect}'",
+    "output": "{\"command\":\"cubeapm logs delete run\",\"effect\":\"remote_write\"}"
+  },
+  "error": {
+    "command": "cubeapm traces get 0000000000000000 -o json",
+    "output": "{\"error\":\"getting trace 0000000000000000: resource not found (HTTP 404): the requested endpoint may not be available on this CubeAPM server. Response: {\\\"errors\\\":[{\\\"code\\\":404,\\\"msg\\\":\\\"trace not found\\\"}]}\"}"
+  },
+  "noinput": {
+    "command": "cubeapm --no-input login",
+    "output": "Error: login requires interactive prompts; cannot run with --no-input (use 'cubeapm config set' or environment variables instead)"
+  },
+  "hand": {
+    "command": "cubeapm traces search --service checkout --status error --last 1h",
+    "output": "TRACE_ID          SERVICE   OPERATION               DURATION  STATUS  TIMESTAMP\n4f1c9a7e2b6d8035  checkout  POST /checkout          2.41s     ERROR   2026-12-18T09:41:07Z\nb82e05d1c97f4a36  checkout  POST /checkout          2.38s     ERROR   2026-12-18T09:38:52Z\n19d7f3a06ce58b42  checkout  POST /checkout/confirm  845.3ms   ERROR   2026-12-18T09:33:20Z\nc5a04e9b7d21f683  checkout  POST /checkout          2.40s     ERROR   2026-12-18T09:27:45Z\n7e63b8f2104dca95  checkout  GET /checkout/shipping  312.7ms   ERROR   2026-12-18T09:12:09Z"
   }
 }

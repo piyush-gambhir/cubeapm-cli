@@ -9,6 +9,6 @@ export function GET() {
   return socialCard({
     title: site.tagline,
     description: home.lede,
-    context: demo.tasks[0].command,
+    context: demo.sessions[0].steps[0].command.split(' | ')[0],
   });
 }
