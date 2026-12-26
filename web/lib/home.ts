@@ -22,6 +22,8 @@ export const home = {
     checkCommand: 'cubeapm traces services -o json',
     resolveCommand: 'cubeapm commands resolve -- logs delete run \'service:checkout\'',
     envPrefix: 'CUBEAPM',
+    reads: ['traces search', 'logs query'],
+    writes: ['ingest metrics', 'logs delete run'],
   },
   coversIntro: 'Traces, metrics and logs, all asked for the same way.',
   areas: [

@@ -17,7 +17,7 @@ export function SiteHeader() {
   const { resolvedTheme, setTheme } = useTheme();
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-page">
+    <header className="site-header sticky top-0 z-40 border-b border-line bg-page">
       <div className="wrap flex h-[calc(4rem-1px)] items-center gap-1">
         <Link
           href="/"
