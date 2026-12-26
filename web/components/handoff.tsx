@@ -15,12 +15,12 @@ export function Handoff() {
   }, [copied]);
 
   return (
-    <div className="rounded-2xl bg-page p-5 text-ink sm:p-6">
-      <p className="text-sm text-soft">Send this to your coding agent</p>
-      <p className="mt-2 text-[1.0625rem] leading-relaxed [overflow-wrap:anywhere]">
+    <div className="handoff">
+      <p className="min-w-0 flex-1 text-left text-[0.9375rem] leading-relaxed [overflow-wrap:anywhere]">
+        <span className="block text-sm text-soft">Send this to your coding agent</span>
         {handoffMessage}
       </p>
-      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
+      <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 sm:flex-col">
         <button
           type="button"
           onClick={() => {
@@ -29,12 +29,12 @@ export function Handoff() {
               () => setCopied(false),
             );
           }}
-          className="inline-flex h-11 items-center gap-2.5 rounded-lg bg-ink px-4 font-medium text-page hover:bg-[color-mix(in_oklab,var(--ink)_86%,var(--page))]"
+          className="inline-flex h-11 items-center gap-2.5 rounded-full bg-ink px-5 font-medium text-page hover:bg-[color-mix(in_oklab,var(--ink)_86%,var(--page))]"
         >
           {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
           <span aria-live="polite">{copied ? 'Copied' : 'Copy message'}</span>
         </button>
-        <a href="#set-up" className="text-link text-[0.9375rem]">
+        <a href="#set-up" className="text-link text-sm">
           Set it up yourself
         </a>
       </div>

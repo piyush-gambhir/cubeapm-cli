@@ -15,7 +15,7 @@ export function CommandLine({
   return (
     <div
       className={cn(
-        'flex items-start gap-3 rounded-lg border border-line bg-raised py-1.5 pl-4 pr-1.5',
+        'flex items-start gap-3 rounded-xl bg-raised py-1.5 pl-4 pr-1.5',
         className,
       )}
     >

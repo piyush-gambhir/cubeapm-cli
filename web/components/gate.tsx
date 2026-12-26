@@ -34,12 +34,12 @@ export function Gate() {
           role="switch"
           aria-checked={locked}
           onClick={() => setLocked(!locked)}
-          className="flex items-center gap-3 rounded-full bg-[#26292e] py-2 pl-2 pr-4 font-mono text-sm text-white hover:bg-[#30343a]"
+          className="flex items-center gap-3 rounded-full bg-lift py-2 pl-2 pr-4 font-mono text-sm hover:bg-[color-mix(in_oklab,var(--lift)_90%,white)]"
         >
           <span aria-hidden="true" className="gate-switch" />
           --read-only
         </button>
-        <p aria-live="polite" className="text-[#b9bec5]">
+        <p aria-live="polite" className="text-soft">
           {locked
             ? 'On. Your agent can look at everything and change nothing.'
             : 'Off. Your agent can do whatever your login allows.'}
@@ -63,7 +63,7 @@ export function Gate() {
         </div>
         <div className="gate-post">
           <Mark className="size-9 sm:size-14" />
-          <span className="font-mono text-xs text-[#b9bec5]">{site.binary}</span>
+          <span className="font-mono text-xs text-soft">{site.binary}</span>
         </div>
       </div>
     </div>

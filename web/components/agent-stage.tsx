@@ -92,17 +92,17 @@ export function AgentStage() {
   return (
     <div
       ref={stage}
-      className={cn('stage overflow-hidden rounded-2xl bg-page text-ink', !(seen && (playing || !ended)) && 'is-still')}
+      className={cn('stage overflow-hidden rounded-3xl bg-raised text-ink', !(seen && (playing || !ended)) && 'is-still')}
     >
       <noscript>
         <style>{'.await{opacity:1!important}'}</style>
       </noscript>
-      <div className="flex items-stretch border-b border-line">
+      <div className="flex items-start gap-1 p-2">
         <div
           role="tablist"
           aria-label="Things to ask your agent"
           onKeyDown={onKeyDown}
-          className="grid min-w-0 flex-1 md:grid-cols-3"
+          className="grid min-w-0 flex-1 gap-1 md:grid-cols-3"
         >
           {sessions.map(({ ask }, index) => (
             <button
@@ -118,8 +118,8 @@ export function AgentStage() {
               tabIndex={index === session ? 0 : -1}
               onClick={() => choose(index)}
               className={cn(
-                'relative px-4 py-3 text-left font-medium leading-snug -outline-offset-2 sm:px-5 md:py-4',
-                index === session ? 'text-ink' : 'text-soft hover:text-ink',
+                'relative overflow-hidden rounded-2xl px-4 py-3 text-left font-medium leading-snug -outline-offset-2 sm:px-5',
+                index === session ? 'bg-ink text-page' : 'text-soft hover:bg-lift hover:text-ink',
               )}
             >
               {ask}
@@ -136,7 +136,7 @@ export function AgentStage() {
           type="button"
           onClick={togglePlaying}
           aria-label={playing ? 'Pause the demo' : 'Play the demo'}
-          className="grid w-12 shrink-0 place-items-center border-l border-line text-soft -outline-offset-2 hover:bg-raised hover:text-ink sm:w-14"
+          className="grid size-12 shrink-0 place-items-center rounded-2xl text-soft -outline-offset-2 hover:bg-lift hover:text-ink"
         >
           {playing ? <Pause className="size-4" /> : <Play className="size-4" />}
         </button>
@@ -148,7 +148,7 @@ export function AgentStage() {
         </div>
 
         {/* Every session shares one grid cell, so the page never jumps. */}
-        <div className="terminal grid min-w-0">
+        <div className="terminal m-2 mt-0 grid min-w-0 rounded-2xl">
           {sessions.map(({ ask, steps, answer }, index) => {
             const now = index === session ? beat : 0;
             return (
@@ -181,14 +181,14 @@ export function AgentStage() {
                         <CopyButton
                           text={command}
                           label="Copy command"
-                          className="text-[#8d939b] hover:bg-white/10 hover:text-white"
+                          className="text-soft hover:bg-white/10 hover:text-white"
                         />
                       </div>
                       <pre
                         tabIndex={0}
                         aria-label="Output"
                         className={cn(
-                          'reveal overflow-x-auto px-4 pb-3 pt-1 text-[#b9bec5] sm:px-6',
+                          'reveal overflow-x-auto px-4 pb-3 pt-1 text-[#bdbdc2] sm:px-6',
                           /^(Error|reckon):/.test(output) && 'whitespace-pre-wrap [overflow-wrap:anywhere]',
                           now < step * 2 + 1 && 'await',
                         )}
@@ -200,7 +200,7 @@ export function AgentStage() {
                 </div>
                 <div
                   className={cn(
-                    'reveal m-3 flex gap-3.5 rounded-xl bg-[#26292e] px-4 py-3.5 sm:m-4',
+                    'reveal m-3 flex gap-3.5 rounded-xl bg-lift px-4 py-3.5 sm:m-4',
                     now < steps.length * 2 && 'await',
                   )}
                 >
