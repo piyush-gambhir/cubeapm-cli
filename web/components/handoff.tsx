@@ -15,7 +15,7 @@ export function Handoff() {
   }, [copied]);
 
   return (
-    <div className="rounded-xl border border-line bg-raised p-4 sm:p-5">
+    <div className="rounded-2xl bg-page p-5 text-ink sm:p-6">
       <p className="text-sm text-soft">Send this to your coding agent</p>
       <p className="mt-2 text-[1.0625rem] leading-relaxed [overflow-wrap:anywhere]">
         {handoffMessage}

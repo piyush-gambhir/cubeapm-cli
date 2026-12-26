@@ -1,8 +1,10 @@
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { AgentStage } from '@/components/agent-stage';
 import { CommandLine } from '@/components/command-line';
+import { Gate } from '@/components/gate';
 import { Handoff } from '@/components/handoff';
+import { Mark } from '@/components/mark';
 import { Output } from '@/components/output';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
@@ -21,11 +23,6 @@ const proofs = [
     title: 'It checks before it acts',
     body: 'An agent can ask whether a command reads or writes. Nothing runs, and nothing is sent.',
     ...demo.resolve,
-  },
-  {
-    title: 'You can lock it to reading',
-    body: 'With --read-only on, commands that change things are refused.',
-    ...demo.refused,
   },
   {
     title: 'It never sits waiting',
@@ -85,63 +82,78 @@ export default function HomePage() {
           __html: JSON.stringify(structuredData).replace(/</g, '\\u003c'),
         }}
       />
-      <SiteHeader />
       <main className="flex-1">
-        <div className="wrap grid gap-x-16 gap-y-9 pb-12 pt-14 sm:pt-20 lg:grid-cols-[1.1fr_1fr] lg:pb-14">
-          <div className="lg:pt-1">
-            <h1 className="max-w-[12ch] text-balance text-[2.75rem] font-semibold leading-[1.02] tracking-[-0.04em] sm:text-6xl lg:text-[4.25rem]">
-              {site.tagline}
-            </h1>
-            <p className="mt-6 max-w-[31rem] text-lg leading-relaxed text-soft">{home.lede}</p>
+        <div className="hero">
+          <SiteHeader />
+          <div className="wrap grid gap-x-16 gap-y-9 pb-12 pt-12 sm:pt-16 lg:grid-cols-[1.2fr_1fr] lg:pb-14">
+            <div>
+              <h1 className="max-w-[12ch] text-[3.25rem] font-semibold leading-[0.98] tracking-[-0.045em] sm:text-7xl lg:text-[5.5rem]">
+                {site.tagline.split(' ').map((word, index) => (
+                  <span key={word}>
+                    <span className="rise">
+                      <span style={{ animationDelay: `${index * 70}ms` }}>{word}</span>
+                    </span>{' '}
+                  </span>
+                ))}
+              </h1>
+              <p className="mt-6 max-w-[33rem] text-xl leading-relaxed">{home.lede}</p>
+            </div>
+            <div className="lg:self-end">
+              <Handoff />
+              <p className="mt-3 text-sm leading-relaxed">
+                Works with Claude Code, Codex, Cursor and any agent that can run commands.
+              </p>
+            </div>
           </div>
-          <div className="lg:self-end">
-            <Handoff />
-            <p className="mt-3 text-sm leading-relaxed text-soft">
-              Works with Claude Code, Codex, Cursor and any agent that can run commands.
+
+          <div className="wrap pb-14 sm:pb-20">
+            <AgentStage />
+            <p className="mt-4 flex flex-wrap justify-between gap-x-8 gap-y-1 text-sm leading-relaxed">
+              <span>Real commands and output, with sample data. The answers are examples.</span>
+              <span>
+                Reading this as an agent? Start with{' '}
+                <a href={`${siteUrl}/llms.txt`} className="font-mono underline underline-offset-4">
+                  llms.txt
+                </a>{' '}
+                or the{' '}
+                <a href={skill} className="underline underline-offset-4">
+                  skill
+                </a>
+                .
+              </span>
             </p>
           </div>
         </div>
 
-        <div className="wrap">
-          <AgentStage />
-          <p className="mt-4 text-[0.9375rem] leading-relaxed text-soft">
-            Reading this as an agent? Start with{' '}
-            <a href={`${siteUrl}/llms.txt`} className="text-link font-mono text-[0.875em]">
-              llms.txt
-            </a>{' '}
-            or the{' '}
-            <a href={skill} className="text-link">
-              skill
-            </a>
-            .
-          </p>
-        </div>
-
-        <section className="wrap pt-20 sm:pt-28">
-          <h2 className="max-w-[22ch] text-balance text-[2rem] font-semibold leading-[1.1] tracking-[-0.03em] sm:text-[2.5rem]">
-            Made for agents first
-          </h2>
-          <p className="mt-4 max-w-[36rem] text-lg leading-relaxed text-soft">
-            Your agent gets answers it can use, and you decide how far it can go.{' '}
-            <Link href="/docs/agents" className="text-link">
-              How agents use it
-            </Link>
-          </p>
-          <div className="mt-10 grid gap-x-8 gap-y-10 lg:grid-cols-2 lg:gap-y-12">
-            {proofs.map(({ title, body, command, output }) => (
-              <div key={title} className="flex min-w-0 flex-col">
-                <h3 className="text-lg font-semibold">{title}</h3>
-                <p className="mb-4 mt-1 max-w-[34rem] leading-relaxed text-soft">{body}</p>
-                <div className="terminal flex-1 overflow-hidden rounded-xl px-4 py-4 sm:px-5">
-                  <pre className="whitespace-pre-wrap [overflow-wrap:anywhere]">
-                    <span className="term-key select-none">$ </span>
-                    {command}
-                    {'\n'}
-                    <Output text={output} />
-                  </pre>
+        <section className="bg-[#17191c] py-20 text-white sm:py-28">
+          <div className="wrap">
+            <h2 className="max-w-[18ch] text-balance text-4xl font-semibold leading-[1.05] tracking-[-0.035em] sm:text-6xl">
+              You decide how far it can go
+            </h2>
+            <div className="mt-10">
+              <Gate />
+            </div>
+            <div className="mt-20 grid gap-x-10 gap-y-12 lg:grid-cols-3">
+              {proofs.map(({ title, body, command, output }) => (
+                <div key={title} className="flex min-w-0 flex-col">
+                  <h3 className="text-xl font-semibold">{title}</h3>
+                  <p className="mb-5 mt-1.5 leading-relaxed text-[#b9bec5]">{body}</p>
+                  <div className="terminal mt-auto rounded-xl bg-[#26292e] px-4 py-4">
+                    <pre className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+                      <span className="term-key select-none">$ </span>
+                      {command}
+                      {'\n'}
+                      <Output text={output} />
+                    </pre>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
+            <p className="mt-10">
+              <Link href="/docs/agents" className="underline underline-offset-4">
+                How agents use it
+              </Link>
+            </p>
           </div>
         </section>
 
@@ -150,9 +162,9 @@ export default function HomePage() {
             {home.areas.map(({ title, body, href }) => (
               <div
                 key={title}
-                className="grid gap-x-10 gap-y-1.5 border-b border-line py-5 sm:grid-cols-[13rem_1fr]"
+                className="grid gap-x-10 gap-y-1.5 border-b border-line py-6 sm:grid-cols-[16rem_1fr]"
               >
-                <dt className="font-semibold">
+                <dt className="text-xl font-semibold leading-snug tracking-[-0.01em]">
                   <Link href={href} className="text-link">
                     {title}
                   </Link>
@@ -234,14 +246,19 @@ export default function HomePage() {
         </Section>
 
         <Section title="More like this" intro="Same idea, other tools.">
-          <ul className="grid gap-x-10 sm:grid-cols-2">
-            {others.map(({ name, href, about }) => (
-              <li key={name} className="border-t border-line">
-                <a href={href} className="group block py-4">
-                  <span className="font-semibold group-hover:underline group-hover:underline-offset-4">
-                    {name}
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {others.map(({ name, href, about, accent }) => (
+              <li key={name}>
+                <a
+                  href={href}
+                  style={{ '--sister': accent, '--site-accent': accent } as CSSProperties}
+                  className="sister flex h-full items-center gap-4 rounded-xl p-4"
+                >
+                  <Mark className="size-10 shrink-0" />
+                  <span>
+                    <span className="block font-semibold">{name}</span>
+                    <span className="block text-[0.9375rem] leading-snug">{about}</span>
                   </span>
-                  <span className="mt-0.5 block text-[0.9375rem] text-soft">{about}</span>
                 </a>
               </li>
             ))}
