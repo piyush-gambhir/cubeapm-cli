@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import { AgentStage } from '@/components/agent-stage';
+import { CardFan } from '@/components/card-fan';
+import { cards } from '@/components/cards';
 import { CommandLine } from '@/components/command-line';
 import { Gate } from '@/components/gate';
 import { Handoff } from '@/components/handoff';
@@ -83,49 +85,50 @@ export default function HomePage() {
         }}
       />
       <main className="flex-1">
-        <div className="hero">
+        <section className="hero">
           <SiteHeader />
-          <div className="wrap grid gap-x-16 gap-y-9 pb-12 pt-12 sm:pt-16 lg:grid-cols-[1.2fr_1fr] lg:pb-14">
-            <div>
-              <h1 className="max-w-[12ch] text-[3.25rem] font-semibold leading-[0.98] tracking-[-0.045em] sm:text-7xl lg:text-[5.5rem]">
-                {site.tagline.split(' ').map((word, index) => (
-                  <span key={word}>
-                    <span className="rise">
-                      <span style={{ animationDelay: `${index * 70}ms` }}>{word}</span>
-                    </span>{' '}
-                  </span>
-                ))}
-              </h1>
-              <p className="mt-6 max-w-[33rem] text-xl leading-relaxed">{home.lede}</p>
-            </div>
-            <div className="lg:self-end">
-              <Handoff />
-              <p className="mt-3 text-sm leading-relaxed">
-                Works with Claude Code, Codex, Cursor and any agent that can run commands.
-              </p>
-            </div>
+          <div className="hero-copy wrap flex flex-col items-center pt-10 text-center sm:pt-14">
+            <h1 className="max-w-6xl text-balance text-[clamp(2.75rem,5.6vw,4.75rem)] font-semibold leading-[1.02] tracking-[-0.045em]">
+              {site.tagline.split(' ').map((word, index) => (
+                <span key={word}>
+                  <span className="rise">
+                    <span style={{ animationDelay: `${index * 70}ms` }}>{word}</span>
+                  </span>{' '}
+                </span>
+              ))}
+            </h1>
+            <p className="mt-4 max-w-[36rem] text-balance text-lg leading-relaxed text-soft">
+              {home.lede}
+            </p>
+            <Handoff />
           </div>
+          <div className="mt-10 sm:mt-12">
+            <CardFan cards={cards} />
+          </div>
+        </section>
 
-          <div className="wrap pb-14 sm:pb-20">
-            <AgentStage />
-            <p className="mt-4 flex flex-wrap justify-between gap-x-8 gap-y-1 text-sm leading-relaxed">
-              <span>Real commands and output, with sample data. The answers are examples.</span>
-              <span>
-                Reading this as an agent? Start with{' '}
-                <a href={`${siteUrl}/llms.txt`} className="font-mono underline underline-offset-4">
-                  llms.txt
-                </a>{' '}
-                or the{' '}
-                <a href={skill} className="underline underline-offset-4">
-                  skill
-                </a>
-                .
-              </span>
+        <section className="wrap py-20 sm:py-28">
+          <AgentStage />
+          <div className="mt-5 flex flex-wrap justify-between gap-x-8 gap-y-1 text-sm leading-relaxed text-soft">
+            <p>
+              Works with Claude Code, Codex, Cursor and any agent that can run commands. Real
+              commands and output, with sample data. The answers are examples.
+            </p>
+            <p>
+              Reading this as an agent? Start with{' '}
+              <a href={`${siteUrl}/llms.txt`} className="text-link font-mono">
+                llms.txt
+              </a>{' '}
+              or the{' '}
+              <a href={skill} className="text-link">
+                skill
+              </a>
+              .
             </p>
           </div>
-        </div>
+        </section>
 
-        <section className="bg-[#17191c] py-20 text-white sm:py-28">
+        <section className="bg-raised py-20 sm:py-28">
           <div className="wrap">
             <h2 className="max-w-[18ch] text-balance text-4xl font-semibold leading-[1.05] tracking-[-0.035em] sm:text-6xl">
               You decide how far it can go
@@ -137,8 +140,8 @@ export default function HomePage() {
               {proofs.map(({ title, body, command, output }) => (
                 <div key={title} className="flex min-w-0 flex-col">
                   <h3 className="text-xl font-semibold">{title}</h3>
-                  <p className="mb-5 mt-1.5 leading-relaxed text-[#b9bec5]">{body}</p>
-                  <div className="terminal mt-auto rounded-xl bg-[#26292e] px-4 py-4">
+                  <p className="mb-5 mt-1.5 leading-relaxed text-soft">{body}</p>
+                  <div className="terminal mt-auto rounded-2xl bg-lift px-5 py-4">
                     <pre className="whitespace-pre-wrap [overflow-wrap:anywhere]">
                       <span className="term-key select-none">$ </span>
                       {command}
@@ -158,11 +161,11 @@ export default function HomePage() {
         </section>
 
         <Section title="What your agent can do" intro={home.coversIntro}>
-          <dl className="border-t border-line">
+          <dl className="grid gap-2">
             {home.areas.map(({ title, body, href }) => (
               <div
                 key={title}
-                className="grid gap-x-10 gap-y-1.5 border-b border-line py-6 sm:grid-cols-[16rem_1fr]"
+                className="grid gap-x-10 gap-y-1.5 rounded-2xl bg-raised px-5 py-5 sm:px-6 sm:grid-cols-[16rem_1fr]"
               >
                 <dt className="text-xl font-semibold leading-snug tracking-[-0.01em]">
                   <Link href={href} className="text-link">
@@ -234,8 +237,8 @@ export default function HomePage() {
             </>
           }
         >
-          <div className="terminal overflow-hidden rounded-xl">
-            <pre className="whitespace-pre-wrap border-b border-white/10 px-4 py-3 [overflow-wrap:anywhere] sm:px-5">
+          <div className="terminal overflow-hidden rounded-2xl bg-raised">
+            <pre className="whitespace-pre-wrap bg-lift px-4 py-3 [overflow-wrap:anywhere] sm:px-5">
               <span className="term-key select-none">$ </span>
               {demo.hand.command}
             </pre>
@@ -252,7 +255,7 @@ export default function HomePage() {
                 <a
                   href={href}
                   style={{ '--sister': accent, '--site-accent': accent } as CSSProperties}
-                  className="sister flex h-full items-center gap-4 rounded-xl p-4"
+                  className="sister flex h-full items-center gap-4 rounded-2xl p-4"
                 >
                   <Mark className="size-10 shrink-0" />
                   <span>

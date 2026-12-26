@@ -16,7 +16,7 @@ const links = [
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-line">
+    <footer className="bg-raised">
       <div className="wrap grid gap-6 py-10 text-[0.9375rem] text-soft">
         <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-3">
           {links.map(({ label, href }) =>

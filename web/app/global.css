@@ -10,60 +10,49 @@
   --color-ink: var(--ink);
   --color-soft: var(--soft);
   --color-line: var(--line);
+  --color-lift: var(--lift);
   --color-tint: var(--tint);
   --color-tint-ink: var(--tint-ink);
   --color-brand: var(--brand);
 }
 
 :root {
-  --page: #ffffff;
-  --raised: #f6f6f4;
-  --ink: #17181a;
-  --soft: #5c5f63;
-  --line: #e4e4e1;
-  --tint: color-mix(in oklab, var(--site-accent) 30%, white);
-  --tint-ink: color-mix(in oklab, var(--site-accent) 32%, #101214);
-  --brand: color-mix(in oklab, var(--site-accent) 62%, black);
+  --page: #0b0b0c;
+  --raised: #161617;
+  --lift: #232325;
+  --ink: #f2f2f0;
+  --soft: #a6a6ab;
+  --line: #3a3a3e;
+  --tint: color-mix(in oklab, var(--site-accent) 24%, var(--page));
+  --tint-ink: color-mix(in oklab, var(--site-accent) 30%, white);
+  --brand: var(--site-accent);
+}
 
+/* The docs theme, without borders: panels are told apart by shade. */
+:root,
+.dark {
   --color-fd-background: var(--page);
   --color-fd-foreground: var(--ink);
   --color-fd-muted: var(--raised);
   --color-fd-muted-foreground: var(--soft);
-  --color-fd-popover: var(--page);
+  --color-fd-popover: var(--lift);
   --color-fd-popover-foreground: var(--ink);
   --color-fd-card: var(--raised);
   --color-fd-card-foreground: var(--ink);
-  --color-fd-border: var(--line);
+  --color-fd-border: transparent;
   --color-fd-primary: var(--brand);
-  --color-fd-primary-foreground: #ffffff;
+  --color-fd-primary-foreground: var(--page);
   --color-fd-secondary: var(--raised);
   --color-fd-secondary-foreground: var(--ink);
-  --color-fd-accent: color-mix(in oklab, var(--ink) 6%, transparent);
+  --color-fd-accent: var(--lift);
   --color-fd-accent-foreground: var(--ink);
   --color-fd-ring: var(--brand);
 }
 
-.dark {
-  --page: #111213;
-  --raised: #1a1b1d;
-  --ink: #f1f1ef;
-  --soft: #a4a7ab;
-  --line: #2b2d30;
-  --tint: color-mix(in oklab, var(--site-accent) 24%, #111213);
-  --tint-ink: color-mix(in oklab, var(--site-accent) 30%, white);
-  --brand: var(--site-accent);
-
-  --color-fd-primary-foreground: #111213;
-}
-
 @layer base {
   html {
-    color-scheme: light;
-    scroll-padding-top: calc(4rem - 1px);
-  }
-
-  html.dark {
     color-scheme: dark;
+    scroll-padding-top: 4rem;
   }
 
   body {
@@ -118,12 +107,10 @@
     text-decoration-color: currentColor;
   }
 
-  /* The terminal keeps one dark surface in both themes. */
   .terminal {
-    --term-dim: #8d939b;
-    background: #17191c;
-    color: #e6e8ea;
-    color-scheme: dark;
+    --term-dim: #929298;
+    background: var(--page);
+    color: #e8e8ea;
   }
 
   .terminal :focus-visible {
@@ -207,15 +194,17 @@
   }
 
   .legal-contact-grid {
-    border-top: 1px solid var(--line);
+    display: grid;
+    gap: 0.5rem;
     margin-block: 0.5rem;
   }
 
   .legal-contact-card {
     display: grid;
     gap: 0.25rem;
-    padding-block: 1.25rem;
-    border-bottom: 1px solid var(--line);
+    padding: 1.25rem;
+    border-radius: 1rem;
+    background: var(--raised);
   }
 
   .legal-contact-card h2 {
@@ -229,23 +218,34 @@ figure.shiki > div:first-child:has(button) + div {
   margin-right: 2.5rem;
 }
 
-/* The home page opens on the tool's own colour. */
+/* The home page opens on a dark glow in the tool's own colour. */
 .hero {
-  --hero: color-mix(in oklab, var(--site-accent) 62%, white);
-  --hero-soft: color-mix(in oklab, var(--site-accent) 22%, #14161a);
-  background: var(--hero);
-  color: #14161a;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
 }
 
-.dark .hero {
-  --hero: color-mix(in oklab, var(--site-accent) 34%, #111213);
-  --hero-soft: color-mix(in oklab, var(--site-accent) 22%, white);
-  color: #ffffff;
+.hero::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: min(60rem, 100%);
+  background: linear-gradient(
+    100deg,
+    oklch(from var(--site-accent) 0.52 calc(c * 1.05) calc(h - 14)),
+    oklch(from var(--site-accent) 0.5 calc(c * 1.05) calc(h + 26))
+  );
+  mask:
+    linear-gradient(#000 45%, transparent),
+    url('../public/glow.webp') center / cover;
+  mask-composite: intersect;
+  opacity: 0.62;
+  animation: glow-drift 24s ease-in-out infinite alternate;
 }
 
 .hero .site-header {
-  position: static;
-  border-color: transparent;
+  position: relative;
   background: transparent;
 }
 
@@ -257,8 +257,98 @@ figure.shiki > div:first-child:has(button) + div {
   background: color-mix(in oklab, currentColor 10%, transparent);
 }
 
-.hero :focus-visible {
-  outline-color: currentColor;
+/* Cards can fly behind the words, and be caught through them. */
+.hero-copy {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.hero-copy :is(a, button) {
+  pointer-events: auto;
+}
+
+.handoff {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem 1.75rem;
+  width: 100%;
+  max-width: 48rem;
+  margin-top: 1.75rem;
+  padding: 1.125rem 1.25rem 1.125rem 1.5rem;
+  border-radius: 1.5rem;
+  background: color-mix(in oklab, var(--ink) 9%, transparent);
+}
+
+.handoff > p {
+  pointer-events: auto;
+}
+
+@media (min-width: 40rem) {
+  .handoff {
+    flex-direction: row;
+  }
+}
+
+/* Six cards spread over the bottom of the hero. */
+.fan {
+  --card: clamp(11rem, 21.5vw, 21rem);
+  --ratio: 1.36;
+  container-type: inline-size;
+  position: relative;
+  height: calc(var(--card) * var(--ratio) * 1.02);
+}
+
+.fan-card {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: var(--card);
+  height: calc(var(--card) * var(--ratio));
+  overflow: hidden;
+  border-radius: 0.875rem;
+  background: #ffffff;
+  color: #17181b;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  box-shadow: 0 1.5rem 3.5rem -0.75rem rgb(0 0 0 / 0.6);
+  transform: translate(calc(-50% + var(--x) * 100cqw), calc(var(--y) * var(--card) * var(--ratio)))
+    rotate(var(--turn));
+}
+
+.fan-card:active {
+  cursor: grabbing;
+}
+
+.fan-card > * {
+  pointer-events: none;
+}
+
+@media (max-width: 639px) {
+  .fan {
+    --card: 43vw;
+    height: calc(var(--card) * var(--ratio) * 1.72);
+  }
+
+  .fan-card {
+    transform: translate(
+        calc(-50% + var(--tall-x) * 100cqw),
+        calc(var(--tall-y) * var(--card) * var(--ratio))
+      )
+      rotate(var(--tall-turn));
+  }
+}
+
+@keyframes glow-drift {
+  from {
+    transform: scale(1.12) translateX(-4%);
+  }
+  to {
+    transform: scale(1.2) translateX(4%);
+  }
 }
 
 /* Each word of the headline rises into place. */
@@ -276,32 +366,27 @@ figure.shiki > div:first-child:has(button) + div {
 }
 
 .stage {
-  --good: #1f9d63;
-  --bad: #e5583f;
-  box-shadow: 0 24px 60px -30px rgb(0 0 0 / 0.45);
-  animation: stage-in 900ms 120ms cubic-bezier(0.2, 0.9, 0.2, 1) both;
-}
-
-.dark .stage {
   --good: #46c98b;
   --bad: #ff7a62;
 }
 
+/* Drawings sit on the raised panel, so their own panels go one shade up. */
+.scene-pane {
+  --page: #161617;
+  --raised: #29292c;
+}
+
 .stage-bar {
   position: absolute;
-  inset: auto 0 -1px;
-  height: 3px;
-  background: var(--brand);
+  inset: auto 0 0;
+  height: 4px;
+  background: color-mix(in oklab, var(--site-accent) 80%, black);
   transform: scaleX(0);
   transform-origin: left;
 }
 
 .stage-bar-on {
   animation: stage-bar linear both;
-}
-
-.stage .terminal {
-  border-radius: 0;
 }
 
 .await {
@@ -418,7 +503,7 @@ figure.shiki > div:first-child:has(button) + div {
   display: flex;
   align-items: center;
   height: 3rem;
-  background: linear-gradient(#33373d, #33373d) center / 100% 2px no-repeat;
+  background: linear-gradient(var(--lift), var(--lift)) center / 100% 2px no-repeat;
 }
 
 .gate-command {
@@ -451,14 +536,14 @@ figure.shiki > div:first-child:has(button) + div {
   width: var(--post);
   translate: -50%;
   border-radius: 1rem;
-  background: #26292e;
+  background: var(--lift);
 }
 
 .gate-switch {
   width: 2.75rem;
   height: 1.625rem;
   border-radius: 99rem;
-  background: #565c64;
+  background: #5d5d63;
   transition: background 200ms;
 }
 
@@ -483,12 +568,7 @@ figure.shiki > div:first-child:has(button) + div {
 
 /* Links to the sister tools, each in its own colour. */
 .sister {
-  background: color-mix(in oklab, var(--sister) 62%, white);
-  color: #14161a;
-}
-
-.dark .sister {
-  background: color-mix(in oklab, var(--sister) 34%, #111213);
+  background: color-mix(in oklab, var(--sister) 30%, var(--page));
   color: #ffffff;
 }
 
@@ -503,12 +583,6 @@ figure.shiki > div:first-child:has(button) + div {
 @keyframes rise {
   from {
     transform: translateY(110%);
-  }
-}
-
-@keyframes stage-in {
-  from {
-    transform: translateY(3rem);
   }
 }
 
@@ -585,8 +659,8 @@ figure.shiki > div:first-child:has(button) + div {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .hero::before,
   .rise > span,
-  .stage,
   .stage-bar-on,
   .scene-travel,
   .scene-pulse {
