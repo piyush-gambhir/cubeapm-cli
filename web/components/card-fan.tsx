@@ -33,6 +33,7 @@ export function CardFan({ cards }: { cards: ReactNode[] }) {
       spin: 0,
       vs: 0,
       held: false,
+      pointer: 0,
       px: 0,
       py: 0,
       at: 0,
@@ -42,7 +43,9 @@ export function CardFan({ cards }: { cards: ReactNode[] }) {
 
   useEffect(() => {
     const stage = root.current;
-    if (!stage || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!stage) return;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const phone = window.matchMedia('(max-width: 639px)');
     const elements = [...stage.children] as HTMLElement[];
     const hero = stage.closest('section')!;
     const look = { x: 0, y: 0, tx: 0, ty: 0 };
@@ -50,6 +53,7 @@ export function CardFan({ cards }: { cards: ReactNode[] }) {
     let size = { w: 1, card: 1, above: 0, below: 0 };
     let last = opened;
     let frame = 0;
+    let visible = false;
 
     const measure = () => {
       const box = stage.getBoundingClientRect();
@@ -69,7 +73,7 @@ export function CardFan({ cards }: { cards: ReactNode[] }) {
       last = now;
       look.x += (look.tx - look.x) * 0.06 * step;
       look.y += (look.ty - look.y) * 0.06 * step;
-      const spots = size.w < 640 ? TALL : WIDE;
+      const spots = phone.matches ? TALL : WIDE;
 
       elements.forEach((element, index) => {
         const body = bodies.current[index]!;
@@ -87,6 +91,11 @@ export function CardFan({ cards }: { cards: ReactNode[] }) {
           if (Math.abs(x) > size.w / 2 - 20 && x * body.vx > 0) body.vx *= -0.6;
           if ((y < 90 - size.above && body.vy < 0) || (y > size.below - 40 && body.vy > 0))
             body.vy *= -0.6;
+          // A card let go outside the hero slides back in.
+          const inX = Math.max(20 - size.w / 2, Math.min(size.w / 2 - 20, x));
+          const inY = Math.max(90 - size.above, Math.min(size.below - 40, y));
+          body.x += (inX - x) * 0.15 * step;
+          body.y += (inY - y) * 0.15 * step;
         }
         body.spin += body.vs * step;
         body.vs *= 0.95 ** step;
@@ -111,29 +120,44 @@ export function CardFan({ cards }: { cards: ReactNode[] }) {
       look.ty = event.clientY / window.innerHeight - 0.5;
     };
     const resize = new ResizeObserver(measure);
-    const seen = new IntersectionObserver(([entry]) => {
+    const run = () => {
       cancelAnimationFrame(frame);
       last = performance.now();
-      if (entry!.isIntersecting) frame = requestAnimationFrame(draw);
+      if (still.matches) {
+        elements.forEach((element) => {
+          element.style.transform = '';
+        });
+        bodies.current.forEach((body) => {
+          body.held = false;
+        });
+      } else if (visible) frame = requestAnimationFrame(draw);
+    };
+    const seen = new IntersectionObserver(([entry]) => {
+      visible = entry!.isIntersecting;
+      run();
     });
     measure();
     resize.observe(hero);
     seen.observe(hero);
+    still.addEventListener('change', run);
     window.addEventListener('pointermove', point, { passive: true });
     return () => {
       cancelAnimationFrame(frame);
       resize.disconnect();
       seen.disconnect();
+      still.removeEventListener('change', run);
       window.removeEventListener('pointermove', point);
     };
   }, []);
 
   const grab = (event: PointerEvent<HTMLDivElement>, index: number) => {
     if (event.button !== 0 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (bodies.current[index]!.held) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     event.currentTarget.style.zIndex = String(++top.current);
     Object.assign(bodies.current[index]!, {
       held: true,
+      pointer: event.pointerId,
       vx: 0,
       vy: 0,
       px: event.clientX,
@@ -144,7 +168,7 @@ export function CardFan({ cards }: { cards: ReactNode[] }) {
 
   const pull = (event: PointerEvent, index: number) => {
     const body = bodies.current[index]!;
-    if (!body.held) return;
+    if (!body.held || body.pointer !== event.pointerId) return;
     const [dx, dy] = [event.clientX - body.px, event.clientY - body.py];
     const steps = Math.max(0.5, (event.timeStamp - body.at) / 16.67);
     body.x += dx;
@@ -156,7 +180,7 @@ export function CardFan({ cards }: { cards: ReactNode[] }) {
 
   const release = (event: PointerEvent, index: number) => {
     const body = bodies.current[index]!;
-    if (!body.held) return;
+    if (!body.held || body.pointer !== event.pointerId) return;
     body.held = false;
     // A card that was held still drops where it is.
     if (event.timeStamp - body.at > 80) body.vx = body.vy = 0;
