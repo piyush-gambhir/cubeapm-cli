@@ -1,42 +1,56 @@
 'use client';
-
-import { useEffect, useState } from 'react';
-import { Check, Copy } from 'lucide-react';
+import { useState } from 'react';
+import { Bot, Terminal, KeyRound, ArrowDown } from 'lucide-react';
+import { CopyButton } from '@/components/copy-button';
 import { handoffMessage } from '@/lib/agent-setup';
 
-/** The message that gets an agent to set the tool up by itself. */
-export function Handoff() {
-  const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 1800);
-    return () => clearTimeout(timer);
-  }, [copied]);
-
+export function Handoff({
+  install,
+  login,
+  signInNote,
+}: {
+  install: string;
+  login: string;
+  signInNote: string;
+}) {
+  const steps = [
+    {
+      title: 'Agent',
+      icon: Bot,
+      text: handoffMessage,
+      note: 'Send this message to your coding agent.',
+    },
+    {
+      title: 'Install',
+      icon: Terminal,
+      text: install,
+      note: 'Inspect the installer before running it in your shell.',
+    },
+    { title: 'Sign in', icon: KeyRound, text: login, note: signInNote },
+  ];
+  const [active, setActive] = useState(0);
+  const step = steps[active];
   return (
-    <div className="handoff">
-      <p className="min-w-0 flex-1 text-left text-[0.9375rem] leading-relaxed [overflow-wrap:anywhere]">
-        <span className="block text-sm text-soft">Send this to your coding agent</span>
-        {handoffMessage}
-      </p>
-      <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 sm:flex-col">
-        <button
-          type="button"
-          onClick={() => {
-            navigator.clipboard.writeText(handoffMessage).then(
-              () => setCopied(true),
-              () => setCopied(false),
-            );
-          }}
-          className="inline-flex h-11 items-center gap-2.5 rounded-full bg-ink px-5 font-medium text-page hover:bg-[color-mix(in_oklab,var(--ink)_86%,var(--page))]"
-        >
-          {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
-          <span aria-live="polite">{copied ? 'Copied' : 'Copy message'}</span>
-        </button>
-        <a href="#set-up" className="text-link text-sm">
-          Set it up yourself
+    <div className="quick-setup">
+      <div className="setup-head">
+        <div role="group" aria-label="Setup instructions">
+          {steps.map(({ title, icon: Icon }, i) => (
+            <button key={title} aria-pressed={i === active} onClick={() => setActive(i)}>
+              <Icon size={15} />
+              {title}
+            </button>
+          ))}
+        </div>
+        <a href="#set-up">
+          Full setup <ArrowDown size={14} />
         </a>
+      </div>
+      <div className="setup-body" key={step.title}>
+        <div aria-live="polite">
+          <p>{step.note}</p>
+          {active === 0 ? <span>{step.text}</span> : <code>{step.text}</code>}
+        </div>
+        <CopyButton text={step.text} label={active === 0 ? 'Copy message' : 'Copy command'} />
       </div>
     </div>
   );

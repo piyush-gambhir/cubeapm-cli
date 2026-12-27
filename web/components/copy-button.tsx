@@ -26,6 +26,18 @@ export function CopyButton({
       type="button"
       aria-label={copied ? 'Copied' : label}
       onClick={() => {
+        if (!navigator.clipboard) {
+          const field = document.createElement('textarea');
+          field.value = text;
+          document.body.append(field);
+          field.select();
+          try {
+            setCopied(document.execCommand('copy'));
+          } finally {
+            field.remove();
+          }
+          return;
+        }
         navigator.clipboard.writeText(text).then(
           () => setCopied(true),
           () => setCopied(false),

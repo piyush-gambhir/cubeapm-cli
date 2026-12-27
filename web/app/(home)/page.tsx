@@ -1,3 +1,4 @@
+import { ProductIcon } from '@/components/product-icon';
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import { AgentStage } from '@/components/agent-stage';
@@ -18,6 +19,17 @@ import { getOtherSuiteProjects } from '@/lib/suite';
 
 const repo = `https://github.com/${site.repo}`;
 const skill = `${repo}/blob/main/${home.agent.skillPath}`;
+const suiteLogos: Record<string, string> = {
+  'jira-cli': 'jira',
+  'grafana-cli': 'grafana',
+  'freshdesk-cli': 'freshdesk',
+  'jenkins-cli': 'jenkins',
+  'nginxpm-cli': 'nginxpm',
+  'cubeapm-cli': 'cubeapm',
+  'es-cli': 'es',
+  'gsc-cli': 'gsc',
+  'bing-webmaster-cli': 'bing',
+};
 const others = getOtherSuiteProjects(site.repo);
 
 const proofs = [
@@ -100,7 +112,11 @@ export default function HomePage() {
             <p className="mt-4 max-w-[36rem] text-balance text-lg leading-relaxed text-soft">
               {home.lede}
             </p>
-            <Handoff />
+            <Handoff
+              install={site.installCommand}
+              login={home.steps[0].command}
+              signInNote={home.steps[0].body}
+            />
           </div>
           <div className="mt-10 sm:mt-12">
             <CardFan cards={cards} />
@@ -110,20 +126,16 @@ export default function HomePage() {
         <section className="wrap py-20 sm:py-28">
           <AgentStage />
           <div className="mt-5 flex flex-wrap justify-between gap-x-8 gap-y-1 text-sm leading-relaxed text-soft">
+            <p>Real commands with sample data. Nothing runs on your account.</p>
             <p>
-              Works with Claude Code, Codex, Cursor and any agent that can run commands. Real
-              commands and output, with sample data. The answers are examples.
-            </p>
-            <p>
-              Reading this as an agent? Start with{' '}
+              For agents ·{' '}
               <a href={`${siteUrl}/llms.txt`} className="text-link font-mono">
                 llms.txt
               </a>{' '}
-              or the{' '}
+              ·{' '}
               <a href={skill} className="text-link">
-                skill
+                Agent skill
               </a>
-              .
             </p>
           </div>
         </section>
@@ -257,7 +269,11 @@ export default function HomePage() {
                   style={{ '--sister': accent, '--site-accent': accent } as CSSProperties}
                   className="sister flex h-full items-center gap-4 rounded-2xl p-4"
                 >
-                  <Mark className="size-10 shrink-0" />
+                  {suiteLogos[name] ? (
+                    <ProductIcon name={suiteLogos[name]} className="sister-logo" />
+                  ) : (
+                    <Mark className="size-10 shrink-0" />
+                  )}
                   <span>
                     <span className="block font-semibold">{name}</span>
                     <span className="block text-[0.9375rem] leading-snug">{about}</span>
