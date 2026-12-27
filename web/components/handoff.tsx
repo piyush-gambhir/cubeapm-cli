@@ -24,6 +24,15 @@ export function Handoff() {
         <button
           type="button"
           onClick={() => {
+            if (!navigator.clipboard) {
+              const field = document.createElement('textarea');
+              field.value = handoffMessage;
+              document.body.append(field);
+              field.select();
+              setCopied(document.execCommand('copy'));
+              field.remove();
+              return;
+            }
             navigator.clipboard.writeText(handoffMessage).then(
               () => setCopied(true),
               () => setCopied(false),
