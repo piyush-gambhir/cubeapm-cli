@@ -813,3 +813,161 @@ figure.shiki > div:first-child:has(button) + div {
     scale: 0.96;
   }
 }
+
+.product-icon {
+  display: inline-block;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  background: white;
+  padding: 3px;
+  border-radius: 7px;
+  vertical-align: middle;
+}
+.github-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.github-link .product-icon,
+footer .product-icon {
+  background: transparent;
+  filter: brightness(0) invert(1);
+  padding: 0;
+  width: 17px;
+  height: 17px;
+}
+@media (max-width: 440px) {
+  .site-header .github-link {
+    font-size: 0 !important;
+    gap: 0 !important;
+    width: 33px;
+    height: 40px;
+  }
+  .site-header .github-link .product-icon {
+    width: 19px;
+    height: 19px;
+  }
+}
+
+.sister .sister-logo,
+.gate-post .product-icon {
+  width: 42px;
+  height: 42px;
+  padding: 7px;
+  border-radius: 13px;
+}
+.hero-copy .quick-setup {
+  pointer-events: auto;
+  margin-top: 28px;
+  width: min(100%, 46rem);
+  text-align: left;
+  border-radius: 24px;
+  background: #ffffffc9;
+  padding: 12px;
+  box-shadow: 0 16px 48px #2e20250c;
+  backdrop-filter: blur(16px);
+}
+.setup-head,
+.setup-head div,
+.setup-head button,
+.setup-head a,
+.setup-body {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.setup-head {
+  justify-content: space-between;
+  padding-right: 10px;
+  font-size: 14px;
+  font-weight: 550;
+}
+.setup-head div {
+  gap: 3px;
+}
+.hero-copy .setup-head button {
+  padding: 10px 14px;
+  border-radius: 14px;
+}
+.setup-head button[aria-pressed='true'],
+.setup-body button {
+  color: white;
+  background: #1a1a1c;
+}
+.setup-head button[aria-pressed='false']:hover {
+  background: #1a1a1c0c;
+}
+.setup-body {
+  font-size: 15px;
+  line-height: 1.48;
+  justify-content: space-between;
+  min-height: 108px;
+  gap: 16px;
+  padding: 14px 12px 6px;
+  overflow-wrap: anywhere;
+}
+.setup-body p {
+  font-size: 13px;
+  color: #52535c;
+  margin-bottom: 5px;
+}
+.setup-body code {
+  font-size: 14px;
+}
+.setup-body button {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+}
+@media (max-width: 520px) {
+  .setup-head,
+  .setup-body {
+    font-size: 14px;
+  }
+  .hero-copy .quick-setup {
+    padding: 7px;
+    border-radius: 20px;
+  }
+  .setup-head a {
+    font-size: 0;
+    gap: 0;
+    padding: 9px;
+  }
+  .setup-head a svg {
+    width: 17px;
+    height: 17px;
+  }
+  .setup-head {
+    padding: 0;
+  }
+  .hero-copy .setup-head button {
+    padding: 11px 9px;
+    gap: 5px;
+  }
+  .setup-body {
+    padding: 10px 8px;
+    gap: 8px;
+  }
+  .setup-body button {
+    width: 40px;
+    height: 40px;
+  }
+}
+@media (max-width: 360px) {
+  .setup-head button svg {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .setup-body {
+    animation: setup-in 0.3s ease-out;
+  }
+  @keyframes setup-in {
+    from {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+  }
+}

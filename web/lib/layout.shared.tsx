@@ -1,5 +1,5 @@
 import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
-import { Mark } from '@/components/mark';
+import { ProductIcon as Mark } from '@/components/product-icon';
 import { appName, gitConfig } from './shared';
 
 export function baseOptions(): BaseLayoutProps {
@@ -8,7 +8,7 @@ export function baseOptions(): BaseLayoutProps {
     nav: {
       title: (
         <span className="flex items-center gap-2.5 text-[1.0625rem] font-semibold tracking-[-0.01em]">
-          <Mark />
+          <Mark name="cubeapm" />
           {appName}
         </span>
       ),

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Mark } from '@/components/mark';
+import { ProductIcon as Mark } from '@/components/product-icon';
 import { home } from '@/lib/home';
 import { site } from '@/lib/site';
 import { cn } from '@/lib/utils';
@@ -62,7 +62,7 @@ export function Gate() {
           ))}
         </div>
         <div className="gate-post">
-          <Mark className="size-9 sm:size-14" />
+          <Mark name="cubeapm" className="size-9 sm:size-14" />
           <span className="font-mono text-xs text-soft">{site.binary}</span>
         </div>
       </div>
