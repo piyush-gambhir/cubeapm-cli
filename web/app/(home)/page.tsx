@@ -1,3 +1,9 @@
+import {
+  ArrowRight as StartArrow,
+  Terminal as ShellIcon,
+  BookOpen as GuideIcon,
+  Play as DemoIcon,
+} from 'lucide-react';
 import { ProductIcon } from '@/components/product-icon';
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
@@ -100,27 +106,44 @@ export default function HomePage() {
         <section className="hero">
           <SiteHeader />
           <div className="hero-copy wrap flex flex-col items-center pt-10 text-center sm:pt-14">
-            <h1 className="max-w-6xl text-balance text-[clamp(2.75rem,5.6vw,4.75rem)] font-semibold leading-[1.02] tracking-[-0.045em]">
-              {site.tagline.split(' ').map((word, index) => (
-                <span key={word}>
-                  <span className="rise">
-                    <span style={{ animationDelay: `${index * 70}ms` }}>{word}</span>
-                  </span>{' '}
-                </span>
-              ))}
-            </h1>
-            <p className="mt-4 max-w-[36rem] text-balance text-lg leading-relaxed text-soft">
-              {home.lede}
+            <h1>Trace a request from your terminal</h1>
+            <p>
+              Follow a slow checkout through CubeAPM traces, logs and metrics. Find the service
+              holding things up.
             </p>
-            <Handoff
-              install={site.installCommand}
-              login={home.steps[0].command}
-              signInNote={home.steps[0].body}
-            />
+            <div className="hero-actions">
+              <a className="start" href="#quick-start">
+                Get started <StartArrow size={19} />
+              </a>
+            </div>
           </div>
-          <div className="mt-10 sm:mt-12">
-            <CardFan cards={cards} />
-          </div>
+          <a className="print-scene" href="#examples">
+            <span>
+              <strong>Slow requests</strong>Follow a trace
+            </span>
+          </a>
+        </section>
+        <nav className="shortcuts" aria-label="Explore the product">
+          <a href="#quick-start">
+            <ShellIcon />
+            Setup
+          </a>
+          <a href="#examples">
+            <DemoIcon />
+            Examples
+          </a>
+          <Link href="/docs">
+            <GuideIcon />
+            Docs
+          </Link>
+        </nav>
+        <section className="hero-copy setup-strip wrap" id="quick-start">
+          <h2>Start with your agent</h2>
+          <Handoff
+            install={site.installCommand}
+            login={home.steps[0].command}
+            signInNote={home.steps[0].body}
+          />
         </section>
 
         <section className="wrap py-20 sm:py-28">
@@ -138,6 +161,9 @@ export default function HomePage() {
               </a>
             </p>
           </div>
+        </section>
+        <section className="print-cards" aria-label="Product cards">
+          <CardFan cards={cards} />
         </section>
 
         <section className="bg-raised py-20 sm:py-28">

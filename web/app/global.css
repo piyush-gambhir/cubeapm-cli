@@ -694,17 +694,12 @@ figure.shiki > div:first-child:has(button) + div {
   font-display: swap;
 }
 .hero {
-  background:
-    radial-gradient(ellipse at 88% 10%, #fff3db, transparent 65%),
-    linear-gradient(140deg, oklch(from var(--site-accent, #66dbbe) 0.89 0.08 h), #fdfaf5 72%);
+  background: var(--paper-hero);
+  margin: 0;
+  padding: 0;
 }
-.hero::before {
-  inset: 0;
-  height: 100%;
-  opacity: 0.24;
-  background: radial-gradient(#45383d 0.7px, transparent 1px) 0 0 / 5px 5px;
-  mask: linear-gradient(120deg, black, transparent 40%, transparent 68%, black);
-  animation: none;
+.hero:before {
+  display: none;
 }
 .hero-copy {
   color: #171719;
@@ -968,6 +963,270 @@ footer .product-icon {
     from {
       opacity: 0;
       transform: translateY(5px);
+    }
+  }
+}
+
+:root {
+  --paper-hero: #c8bcfe;
+  --page: #1c191f;
+  --raised: #27242b;
+  --lift: #342f39;
+}
+/* A printed dot field behind the product illustration. */
+.print-scene {
+  position: relative;
+  display: block;
+  margin-top: clamp(32px, 3.4vw, 66px);
+  height: clamp(230px, 29vw, 565px);
+  isolation: isolate;
+  background: var(--paper-hero);
+  color: #fff9f2;
+  overflow: hidden;
+}
+.print-scene:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.print-scene:after {
+  background: url('./illustration.webp') center bottom/auto 100% no-repeat;
+  transform-origin: center 70%;
+}
+.print-scene > span {
+  position: absolute;
+  top: 13%;
+  left: 76%;
+  background: #1c191f;
+  color: #fff8ee;
+  font:
+    500 clamp(13px, 1.16vw, 20px)/1.28 var(--font-sans, Sans),
+    sans-serif;
+  text-align: left;
+  padding: 12px 18px;
+  border-radius: 9px;
+  z-index: 2;
+  letter-spacing: -0.02em;
+}
+.print-scene strong {
+  display: block;
+  color: #efff68;
+  font-weight: 600;
+}
+.print-scene > span:before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -2em;
+  transform: translate(-50%, -50%);
+  background: #efff53;
+  width: 1.2em;
+  height: 1.2em;
+  border-radius: 50%;
+  box-shadow: 0 0 0 0.65em var(--paper-hero);
+}
+@media (max-width: 800px) {
+  .print-scene {
+    height: clamp(193px, 55vw, 340px);
+    margin-top: 60px;
+    overflow: visible;
+  }
+  .print-scene > span {
+    top: -38px;
+    left: auto;
+    right: 5%;
+    font-size: 12px;
+    padding: 7px 11px;
+  }
+  .print-scene > span:before {
+    left: -1.35em;
+    width: 0.85em;
+    height: 0.85em;
+    box-shadow: 0 0 0 0.36em var(--paper-hero);
+  }
+  .print-scene:after {
+    background-size: auto 100%;
+    background-position: center bottom;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .print-scene:after,
+  .print-scene > span {
+    transition: transform 0.5s cubic-bezier(0.2, 0.85, 0.24, 1);
+  }
+  .print-scene:is(:hover, :focus-visible):after {
+    transform: scale(1.018);
+  }
+  .print-scene:is(:hover, :focus-visible) > span {
+    transform: translateY(-4px);
+  }
+  .print-scene > span:before {
+    animation: beacon 2.6s ease-in-out infinite;
+  }
+  @keyframes beacon {
+    50% {
+      transform: translate(-50%, -50%) scale(0.76);
+    }
+  }
+}
+
+.hero .site-header > .wrap {
+  width: min(100%, 46rem);
+  margin-top: 10px;
+  border-radius: 10px;
+  padding-inline: 12px;
+  height: 60px;
+  background: #1c191f;
+  color: white;
+}
+.hero .site-header .github-link {
+  background: var(--paper-hero);
+  color: #1c191f;
+  border-radius: 6px;
+  margin-left: 6px;
+}
+.hero .github-link .product-icon {
+  filter: none;
+}
+.hero .hero-copy {
+  padding-top: clamp(50px, 4.8vw, 92px);
+}
+.hero h1,
+.setup-strip h2,
+main section:not(.hero) > .wrap > h2,
+main section.wrap > h2,
+#nd-page h1 {
+  font-family: Newsreader, Georgia, serif;
+  letter-spacing: -0.062em;
+  font-weight: 400;
+  line-height: 1.04;
+  text-wrap: balance;
+  word-spacing: normal;
+}
+.hero .hero-copy h1 {
+  font-size: clamp(54px, 6.4vw, 112px);
+  line-height: 1.02;
+  max-width: 25ch;
+  letter-spacing: -0.065em;
+}
+.hero .hero-copy > p {
+  margin: 16px auto 0;
+  color: #332b34;
+  font-size: clamp(17px, 1.32vw, 23px);
+  line-height: 1.45;
+  max-width: 52ch;
+  text-wrap: pretty;
+}
+.hero-actions {
+  margin-top: 26px;
+}
+.hero .hero-actions :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background: #1c191f;
+  border-radius: 7px;
+  color: #fff;
+  padding: 0 22px;
+  height: 52px;
+  font-weight: 550;
+}
+.shortcuts {
+  display: flex;
+  gap: clamp(20px, 4vw, 70px);
+  align-items: center;
+  justify-content: center;
+  padding: 32px 12px 0;
+  color: #fff7ef;
+}
+.shortcuts a {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 500;
+  font-size: clamp(16px, 1.55vw, 24px);
+  min-height: 44px;
+}
+.shortcuts svg {
+  width: 1.1em;
+}
+.shortcuts a:hover {
+  color: var(--paper-hero);
+}
+.setup-strip {
+  padding-top: clamp(48px, 6vw, 112px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.setup-strip h2,
+main section.wrap > h2,
+main section:not(.hero) > .wrap > h2 {
+  font-size: clamp(38px, 4.8vw, 78px);
+  color: #fff7ef;
+}
+.setup-strip .quick-setup {
+  background: #fff8ef;
+  color: #1c191f;
+  border-radius: 14px;
+  pointer-events: auto;
+}
+.print-cards {
+  overflow: clip;
+  position: relative;
+  background: var(--paper-hero);
+  padding-top: 48px;
+}
+#nd-page h1 {
+  font-size: clamp(38px, 4vw, 64px);
+  margin-top: 10px;
+}
+#nd-sidebar a[data-active='true'] {
+  background: var(--paper-hero);
+  color: #1c191f;
+}
+#nd-sidebar a[data-active='true'] svg {
+  color: inherit;
+}
+@media (max-width: 800px) {
+  .hero .hero-copy h1 {
+    font-size: clamp(40px, 10.6vw, 72px);
+    max-width: 19ch;
+  }
+  .hero .hero-copy > p {
+    font-size: 16px;
+    max-width: 42ch;
+  }
+  .hero .site-header > .wrap {
+    height: 54px;
+    margin-top: 0;
+  }
+  .hero-actions {
+    margin-top: 22px;
+  }
+  .shortcuts {
+    gap: 5vw;
+    padding-top: 20px;
+  }
+  .shortcuts a {
+    font-size: clamp(14px, 3.8vw, 18px);
+    gap: 6px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero h1,
+  .hero-actions {
+    animation: print-enter 0.56s ease-out backwards;
+  }
+  .hero-actions {
+    animation-delay: 0.1s;
+  }
+  @keyframes print-enter {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
     }
   }
 }
