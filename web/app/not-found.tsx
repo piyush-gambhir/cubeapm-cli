@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { SiteProvider } from '@/components/provider';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { site } from '@/lib/site';
@@ -11,10 +12,10 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
-    <>
+    <SiteProvider>
       <SiteHeader />
       <main className="wrap flex flex-1 flex-col justify-center py-24">
-        <h1 className="text-4xl font-semibold tracking-[-0.03em] sm:text-5xl">
+        <h1 className="display">
           Page not found
         </h1>
         <p className="mt-4 max-w-[34rem] text-lg text-soft">
@@ -30,6 +31,6 @@ export default function NotFound() {
         </p>
       </main>
       <SiteFooter />
-    </>
+    </SiteProvider>
   );
 }

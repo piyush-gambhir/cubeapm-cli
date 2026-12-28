@@ -4,16 +4,31 @@ import { useEffect, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
+export async function copy(text: string) {
+  if (navigator.clipboard) return navigator.clipboard.writeText(text);
+
+  // Pages served over plain http have no clipboard API.
+  const field = document.createElement('textarea');
+  field.value = text;
+  document.body.append(field);
+  field.select();
+  const ok = document.execCommand('copy');
+  field.remove();
+  if (!ok) throw new Error('Copy failed');
+}
+
 export function CopyButton({
   text,
   label,
-  className,
+  wide = false,
 }: {
   text: string;
   label: string;
-  className?: string;
+  /** Show the label as the page's main button. */
+  wide?: boolean;
 }) {
   const [copied, setCopied] = useState(false);
+  const Icon = copied ? Check : Copy;
 
   useEffect(() => {
     if (!copied) return;
@@ -26,26 +41,20 @@ export function CopyButton({
       type="button"
       aria-label={copied ? 'Copied' : label}
       onClick={() => {
-        if (!navigator.clipboard) {
-          const field = document.createElement('textarea');
-          field.value = text;
-          document.body.append(field);
-          field.select();
-          try {
-            setCopied(document.execCommand('copy'));
-          } finally {
-            field.remove();
-          }
-          return;
-        }
-        navigator.clipboard.writeText(text).then(
+        copy(text).then(
           () => setCopied(true),
           () => setCopied(false),
         );
       }}
-      className={cn('grid size-9 shrink-0 place-items-center rounded-md', className)}
+      className={cn(
+        'shrink-0 rounded-lg',
+        wide
+          ? 'flex h-12 w-44 items-center justify-center gap-2.5 whitespace-nowrap bg-ink px-3 font-semibold text-page hover:bg-highlight hover:text-on-accent'
+          : 'grid size-11 place-items-center text-soft hover:text-ink',
+      )}
     >
-      {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+      <Icon className="size-4" />
+      {wide ? (copied ? 'Copied' : label) : null}
     </button>
   );
 }

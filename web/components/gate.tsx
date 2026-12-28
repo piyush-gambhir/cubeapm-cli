@@ -1,17 +1,17 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ProductIcon as Mark } from '@/components/product-icon';
+import { ProductIcon } from '@/components/product-icon';
 import { home } from '@/lib/home';
 import { site } from '@/lib/site';
 import { cn } from '@/lib/utils';
 
 const { reads, writes, service } = home.agent;
 const lanes = [
-  { command: reads[0], writes: false },
-  { command: writes[0], writes: true },
-  { command: reads[1], writes: false },
-  { command: writes[1], writes: true },
+  { command: reads[0], change: false },
+  { command: writes[0], change: true },
+  { command: reads[1], change: false },
+  { command: writes[1], change: true },
 ];
 
 /** Commands travel from the agent to the tool. The switch decides which ones arrive. */
@@ -27,30 +27,39 @@ export function Gate() {
   }, []);
 
   return (
-    <div ref={root} className={cn('gate', locked && 'gate-locked', !seen && 'is-still')}>
+    <div
+      ref={root}
+      className={cn(
+        'gate rounded-3xl bg-tint p-5 sm:p-8',
+        locked && 'gate-locked',
+        !seen && 'gate-still',
+      )}
+    >
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
         <button
           type="button"
           role="switch"
           aria-checked={locked}
           onClick={() => setLocked(!locked)}
-          className="flex items-center gap-3 rounded-full bg-lift py-2 pl-2 pr-4 font-mono text-sm hover:bg-[color-mix(in_oklab,var(--lift)_90%,white)]"
+          className="flex h-11 items-center gap-3 rounded-full bg-lift pl-2.5 pr-4 font-mono text-sm"
         >
           <span aria-hidden="true" className="gate-switch" />
           --read-only
         </button>
         <p aria-live="polite" className="text-soft">
           {locked
-            ? 'On. Your agent can look at everything and change nothing.'
+            ? `On. Your agent can look at everything, but change nothing in ${service}.`
             : 'Off. Your agent can do whatever your login allows.'}
         </p>
       </div>
 
-      <div aria-hidden="true" className="gate-field mt-8">
-        <div className="gate-end left-0">Your agent</div>
-        <div className="gate-end right-0 text-right">{service}</div>
-        <div className="gate-lanes">
-          {lanes.map(({ command, writes: change }, index) => (
+      <div aria-hidden="true" className="mt-7">
+        <div className="mb-2 flex justify-between text-lg font-semibold">
+          <span>Your agent</span>
+          <span>{service}</span>
+        </div>
+        <div className="gate-field">
+          {lanes.map(({ command, change }, index) => (
             <div key={command} className="gate-lane">
               <span
                 className={cn('gate-command', change && 'gate-change')}
@@ -60,10 +69,10 @@ export function Gate() {
               </span>
             </div>
           ))}
-        </div>
-        <div className="gate-post">
-          <Mark name="cubeapm" className="size-9 sm:size-14" />
-          <span className="font-mono text-xs text-soft">{site.binary}</span>
+          <div className="gate-post">
+            <ProductIcon name={site.logo} className="size-9 p-1 sm:size-12 sm:rounded-xl sm:p-2" />
+            <span className="font-mono text-sm font-medium max-sm:hidden">{site.binary}</span>
+          </div>
         </div>
       </div>
     </div>
