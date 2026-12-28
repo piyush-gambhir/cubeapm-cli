@@ -48,7 +48,7 @@ export function Gate() {
         </button>
         <p aria-live="polite" className="text-soft">
           {locked
-            ? 'On. Your agent can look at everything and change nothing.'
+            ? `On. Your agent can look at everything, but change nothing in ${service}.`
             : 'Off. Your agent can do whatever your login allows.'}
         </p>
       </div>
