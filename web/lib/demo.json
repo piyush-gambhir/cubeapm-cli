@@ -1,8 +1,4 @@
 {
-  "refused": {
-    "command": "cubeapm --read-only logs delete run 'service:checkout'",
-    "output": "Error: command 'cubeapm logs delete run' is blocked in read-only mode; to permit writes, drop --read-only, unset CUBEAPM_READ_ONLY, and remove read_only from the profile"
-  },
   "sessions": [
     {
       "ask": "Why is checkout so slow?",

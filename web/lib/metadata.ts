@@ -12,10 +12,6 @@ export const homeSocialImage = {
 };
 
 export const repoUrl = `https://github.com/${site.repo}`;
-export const siteMetadataDescription =
-  'Independent, unofficial CubeAPM CLI for any coding agent or shell harness to manage traces, metrics, and logs with JSON/YAML, read-only, no-input automation.';
-export const socialMetadataDescription =
-  'Agent-ready and harness-agnostic, this independent, unofficial CubeAPM CLI manages traces, metrics, and logs with JSON/YAML, read-only, no-input automation.';
 export function absoluteUrl(path: string): string {
   return `${siteUrl}${path}`;
 }

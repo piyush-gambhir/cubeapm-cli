@@ -1,36 +1,18 @@
-import { Fragment } from 'react';
 import { CopyButton } from '@/components/copy-button';
-import { cn } from '@/lib/utils';
 
-/** A command shown in full, with a copy button. Long commands wrap. */
-export function CommandLine({
-  command,
-  label = 'Copy command',
-  className,
-}: {
-  command: string;
-  label?: string;
-  className?: string;
-}) {
+/** A command shown in full, with a copy button. Only long addresses may break. */
+export function CommandLine({ command }: { command: string }) {
   return (
-    <div
-      className={cn(
-        'flex items-start gap-3 rounded-xl bg-raised py-1.5 pl-4 pr-1.5',
-        className,
-      )}
-    >
-      <code className="min-w-0 flex-1 text-balance py-2 font-mono text-[0.8125rem] leading-5 [overflow-wrap:anywhere]">
+    <div className="flex items-start rounded-xl bg-raised pl-4 pr-1">
+      <code className="terminal min-w-0 flex-1 py-3 [overflow-wrap:anywhere]">
         {command.split(' ').map((word, index) => (
-          <Fragment key={index}>
+          <span key={index}>
             {index > 0 ? ' ' : null}
-            {/* Flags stay whole; only long addresses may break. */}
-            <span className={word.length < 32 ? 'whitespace-nowrap' : undefined}>
-              {word}
-            </span>
-          </Fragment>
+            <span className={word.length < 32 ? 'whitespace-nowrap' : undefined}>{word}</span>
+          </span>
         ))}
       </code>
-      <CopyButton text={command} label={label} className="text-soft hover:text-ink" />
+      <CopyButton text={command} label="Copy command" />
     </div>
   );
 }

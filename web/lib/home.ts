@@ -1,7 +1,18 @@
+import { Activity, ChartNoAxesCombined, ShoppingCart } from 'lucide-react';
 import { site } from './site';
 
 /** The words on the home page. */
 export const home = {
+  heading: 'Trace a request from your terminal',
+  intro:
+    'Search CubeAPM traces, logs and metrics, or let your coding agent do it.',
+  /** Tabs of the demo, in the order of the sessions in demo.json. */
+  examples: [
+    { title: 'Trace', icon: Activity },
+    { title: 'Orders', icon: ShoppingCart },
+    { title: 'Load', icon: ChartNoAxesCombined },
+  ],
+  /** The social card's description. */
   lede:
     'Ask why something is slow. Your agent finds the request, follows its trace, reads the logs and tells you what broke.',
   installNote: 'This gets the latest release and puts it on your machine.',
@@ -24,6 +35,10 @@ export const home = {
     envPrefix: 'CUBEAPM',
     reads: ['traces search', 'logs query'],
     writes: ['ingest metrics', 'logs delete run'],
+  },
+  cards: {
+    title: 'Every card is one command',
+    body: 'Pick one to copy the command behind it.',
   },
   coversIntro: 'Traces, metrics and logs, all asked for the same way.',
   areas: [
@@ -53,16 +68,9 @@ export const home = {
       href: '/docs/authentication',
     },
   ],
-  steps: [
-    {
-      title: 'Sign in',
-      body: 'Enter your server address, and a login if it needs one.',
-      command: 'cubeapm login',
-    },
-    {
-      title: 'Try it',
-      body: 'Find requests that failed in the last hour.',
-      command: 'cubeapm traces search --status error --last 1h',
-    },
-  ],
+  signIn: {
+    title: 'Sign in',
+    body: 'Enter your server address, and a login if it needs one.',
+    command: 'cubeapm login',
+  },
 };

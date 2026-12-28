@@ -147,7 +147,7 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
       <DocsPage toc={page.data.toc} full={page.data.full}>
         <DocsTitle>{page.data.title}</DocsTitle>
         <DocsDescription className="mb-0">{page.data.description}</DocsDescription>
-        <div className="flex flex-row gap-2 items-center pb-6">
+        <div className="page-actions flex items-center gap-2 pb-6">
           <MarkdownCopyButton markdownUrl={markdownUrl} />
           <ViewOptionsPopover
             markdownUrl={markdownUrl}
@@ -160,12 +160,17 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
               a: createRelativeLink(source, page),
             })}
           />
-          <nav className="docs-related" aria-label="Related documentation">
-            <p>Related documentation</p>
-            <ul>
+          <nav aria-label="Related documentation" className="not-prose mt-12">
+            <p className="font-semibold">Related documentation</p>
+            <ul className="mt-2 flex flex-wrap gap-2">
               {(relatedDocs[slug] ?? relatedDocs['']).map((item) => (
                 <li key={item.href}>
-                  <Link href={item.href}>{item.label}</Link>
+                  <Link
+                    href={item.href}
+                    className="inline-flex min-h-11 items-center rounded-lg bg-raised px-4 hover:bg-tint"
+                  >
+                    {item.label}
+                  </Link>
                 </li>
               ))}
             </ul>

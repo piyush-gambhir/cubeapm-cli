@@ -1,18 +1,19 @@
 import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
-import { ProductIcon as Mark } from '@/components/product-icon';
-import { appName, gitConfig } from './shared';
+import { ProductIcon } from '@/components/product-icon';
+import { ThemeToggle } from '@/components/theme-toggle';
+import { site } from './site';
 
 export function baseOptions(): BaseLayoutProps {
   return {
-    themeSwitch: { enabled: false },
+    slots: { themeSwitch: ThemeToggle },
     nav: {
       title: (
         <span className="flex items-center gap-2.5 text-[1.0625rem] font-semibold tracking-[-0.01em]">
-          <Mark name="cubeapm" />
-          {appName}
+          <ProductIcon name={site.logo} />
+          {site.name}
         </span>
       ),
     },
-    githubUrl: `https://github.com/${gitConfig.user}/${gitConfig.repo}`,
+    githubUrl: `https://github.com/${site.repo}`,
   };
 }
