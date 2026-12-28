@@ -82,7 +82,19 @@ export function Demo() {
                     className="flex items-start rounded-xl bg-lift pl-4 pr-0.5 @3xl:pr-1"
                   >
                     <code className="terminal min-w-0 flex-1 whitespace-pre-wrap py-3 [overflow-wrap:anywhere]">
-                      {command.replace(' | jq', ' |\n  jq')}
+                      {/* Breaks fall between words, never before a pipe. Only a word longer than the line breaks inside. */}
+                      {command
+                        .replace(' | jq', ' |\n  jq')
+                        .split(/(\s+(?!\|))/)
+                        .map((part, at) =>
+                          at % 2 ? (
+                            part
+                          ) : (
+                            <span key={at} className="inline-block">
+                              {part}
+                            </span>
+                          ),
+                        )}
                     </code>
                     <CopyButton text={command} label={`Copy ${command.split(' |')[0]}`} />
                   </div>

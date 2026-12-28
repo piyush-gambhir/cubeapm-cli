@@ -23,7 +23,7 @@ export const suite: readonly SuiteProject[] = [
   project('nginxpm-cli', 'Hosts and certificates in Nginx Proxy Manager', 'nginxpm', '0.75 0.15 150'),
   project('bing-webmaster-cli', 'Search traffic and crawling in Bing', 'bing', '0.72 0.15 355'),
   project('gsc-cli', 'Search traffic and indexing in Google', 'gsc', '0.72 0.13 265'),
-  project('freshdesk-cli', 'Tickets and customers in Freshdesk', 'freshdesk', '0.82 0.18 116'),
+  project('freshdesk-cli', 'Tickets and customers in Freshdesk', 'freshdesk', '0.74 0.17 328'),
   project('reckon', 'One place for agents to use all of your tools', 'reckon', '0.85 0.21 150'),
 ];
 

@@ -260,6 +260,15 @@ figure.shiki > div:first-child:has(button) + div {
   background: var(--page);
 }
 
+/* Solid fills in the docs menu: the sidebar, and the drawer that replaces it on phones. */
+#nd-sidebar button[data-search-full] {
+  background: var(--lift);
+}
+
+:is(#nd-sidebar, aside[data-state]) a[data-active='true'] {
+  background: var(--tint);
+}
+
 #nd-subnav button {
   display: grid;
   place-items: center;
@@ -286,8 +295,19 @@ figure.shiki > div:first-child:has(button) + div {
     min-height: 2.75rem;
   }
 
-  #nd-subnav > a {
+  /* A one-line block is barely taller than the button, so the button starts near its top. */
+  figure.shiki > div:first-child:has(button) {
+    top: 0.125rem;
+  }
+
+  #nd-subnav > a,
+  aside[data-state] :is(a, button):not([aria-label]) {
     min-height: 2.75rem;
+  }
+
+  [data-toc-popover-content] a {
+    min-height: 2.75rem;
+    padding-block: 0.75rem;
   }
 
   /* The icon stays small. Only the area that takes the tap grows. */

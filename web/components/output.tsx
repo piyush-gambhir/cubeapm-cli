@@ -5,7 +5,7 @@ const lowerHeads = /^[A-Za-z_]+(?:(?: {2,}|,)[A-Za-z_]+)+$/;
 const failure = /\b(ERROR|FAILURE|FAILED|FAIL)\b/;
 
 function line(text: string, hasRowsBelow: boolean): ReactNode {
-  if (/^(Error|reckon):/.test(text)) return <span className="text-stop">{text}</span>;
+  if (/^(Error|reckon):(?! saved)/.test(text)) return <span className="text-stop">{text}</span>;
   if (hasRowsBelow && (upperHeads.test(text) || lowerHeads.test(text)))
     return <span className="text-soft">{text}</span>;
   return text

@@ -22,10 +22,10 @@ export function SiteProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** The docs come in light and dark. */
+/** The docs come in light and dark. Only the toggle switches them, never a stray key press. */
 export function DocsProvider({ children }: { children: ReactNode }) {
   return (
-    <RootProvider search={{ SearchDialog }}>
+    <RootProvider theme={{ hotKey: false }} search={{ SearchDialog }}>
       <PaintChosen />
       {children}
     </RootProvider>
