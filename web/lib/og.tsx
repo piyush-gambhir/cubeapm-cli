@@ -1,24 +1,28 @@
 import { ImageResponse } from 'next/og';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { decompress } from 'wawoff2';
 import { site } from '@/lib/site';
 
 const font = async (family: string, weight: number) => {
-  const data = await readFile(
+  const woff2 = await readFile(
     join(
       process.cwd(),
-      `node_modules/@fontsource/${family}/files/${family}-latin-${weight}-normal.woff`,
+      `node_modules/@fontsource/${family}/files/${family}-latin-${weight}-normal.woff2`,
     ),
   );
+  // Fontsource only ships WOFF2, which next/og cannot read.
+  const data = await decompress(woff2);
   return data.buffer.slice(
     data.byteOffset,
     data.byteOffset + data.byteLength,
   ) as ArrayBuffer;
 };
 
+// One at a time: the decoder reuses its memory, so parallel calls overwrite each other.
 const regular = font('instrument-sans', 400);
-const semibold = font('instrument-sans', 600);
-const mono = font('jetbrains-mono', 500);
+const semibold = regular.then(() => font('instrument-sans', 600));
+const mono = semibold.then(() => font('jetbrains-mono', 500));
 
 function clamp(value: string, limit: number) {
   const text = value.trim();
